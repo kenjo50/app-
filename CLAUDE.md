@@ -42,6 +42,20 @@ und schlaegt sie einen Zufalls-Bot? Messung in bb/100 ueber viele Haende.
 - Karten-Eingabe: Rang (2-9, T/10, J/B, Q/D, K, A) + Farbe (s, h, d, c),
   z. B. "As Kh" (`lies_karten` in `poker/deck.py`).
 
+## Web-App: Aufbau und Design (iOS-Stil, verbindlich)
+- Die Web-App zeigt nur noch: Timer (mit Clock und Blindstruktur), Turnier, Cash Game, Bilanz,
+  Analyse (Odds-Tisch). Live-Hand, Lerntisch, KI-Berater und Spieler-Analyse haben keine
+  Oberflaeche mehr; der Python-Kern und die Endpunkte dafuer bleiben (CLI, Tests).
+- Dateien: `web/index.html`, `web/style.css`, `web/app.js`, `web/tischrechner.js` (nach `app.js`
+  geladen, bringt seine Karten-Hilfen selbst mit), `web/offline.js`, `web/sw.js`.
+- Aufbau wie eine iPhone-App: grosser Titel oben (`#titel`), Leiste unten (`.tableiste`, 5 Reiter),
+  Einstellungen als Blatt von unten (`#einstellungen`: Steuergeraet, Ton testen, Sicherung,
+  Abende/Spieler loeschen). Im Reiter Timer schaltet `#timer-segment` Timer | Clock | Blinds um.
+- Bausteine in `style.css`: `.liste` + `.reihe` (gruppierte Liste), `.karte-flaeche`, `.kacheln`,
+  `.segment` (Umschalter), Knoepfe als Pille (`.haupt`, `.klein-knopf`, `.gross`, `.gefahr`).
+  Farben nur ueber die CSS-Variablen (hell/dunkel per `prefers-color-scheme`), keine Emojis.
+- iPhone-Version (offline): "Dieses Geraet steuert" ist dort von Anfang an eingeschaltet.
+
 ## Turnier-Timer, Clock, Kasse (Web-App)
 - Kern: `poker/turnier.py` (Blindstruktur, Timer, Vorlagen), `poker/clock.py`
   (Clock Call), `poker/kasse.py` (Turnier-/Cash-Buy-ins, Bilanz).
@@ -50,7 +64,7 @@ und schlaegt sie einen Zufalls-Bot? Messung in bb/100 ueber viele Haende.
 - Geld immer in Cent als ganze Zahl. Cash: Buy-in 10 Euro, Chips 10/25/50/100 ct.
 - Cash-Rebuy per Knopf beim Spieler (beliebig oft, Betrag aus dem Buy-in-Feld); Namen
   werden beim Buchen abgeglichen (`_gleicher_name`: "ben " -> "Ben"), auch im Turnier.
-- Gemeinsam abrechnen (Reiter "Bilanz"): `kasse.gemeinsamer_ausgleich(abend_ids)` addiert pro
+- Gemeinsam abrechnen (Reiter "Bilanz", Ansicht "Abrechnen"; daneben "Rangliste"): `kasse.gemeinsamer_ausgleich(abend_ids)` addiert pro
   Spieler die Ergebnisse mehrerer abgeschlossener Abende (Turnier + Cash) und rechnet daraus
   `ausgleichszahlungen`; Endpunkt `POST /api/ausgleich`. Vorschlag: alle Abende vom neuesten Datum.
   Turnier: Chips 25/100/500/1000, Startstack 3000 (Blinds durch 25 teilbar).
@@ -61,7 +75,7 @@ und schlaegt sie einen Zufalls-Bot? Messung in bb/100 ueber viele Haende.
   Web-App in `web/` fragt alle 250 ms ab. Nur das Geraet mit "Dieses Geraet steuert"
   zeigt Knoepfe und spricht (Web Speech API), Piepton per Web Audio API.
 
-## Live-Abend in der Web-App (Reiter "Hand")
+## Live-Abend (nur noch Kern + Endpunkte, keine Oberflaeche)
 - `poker/tisch.py` verwaltet den Abend um `live.py` herum (live.py bleibt unveraendert):
   Spieler/Sitzordnung, Stacks, Blinds, Aussetzer, Button wandert nach jeder Hand.
 - Betraege in Cent (ganze Zahlen); der Server rechnet Euro-Eingaben um.
@@ -70,24 +84,22 @@ und schlaegt sie einen Zufalls-Bot? Messung in bb/100 ueber viele Haende.
   Aktion in der DB (`letzte_aktion_loeschen`) bzw. setzt das Board zurueck.
 - Abend wird in `tisch_zustand` gespeichert; eine laufende Hand geht bei Neustart
   verloren (abgeschlossen = 0, zaehlt nicht).
-- Web: `web/live.js` (nach `app.js` geladen), Endpunkte unter `/api/abend/...`.
+- Endpunkte unter `/api/abend/...`. In der Web-App gilt weiterhin:
   Bestaetigungen per zweitem Tippen (`bestaetigt`), kein `confirm()`.
 
-## KI-Berater (Live-Tisch)
+## KI-Berater (nur Kern)
 - `poker/berater.py`: `empfehlung(verbindung, abend)` fuer den Helden (`abend["held"]`,
   Karten in `abend["hand"]["held_karten"]`), wenn er dran ist. Nutzt `ki_bewertung`
   (Entscheidung + Equity + Pot Odds + Begruendung) mit Gegnerprofilen aus der DB.
 - Fester Zufalls-Startwert pro Situation (Hand, Verlauf, Board) -> gleiche Empfehlung;
   2000 Equity-Durchlaeufe; Raise auf zahlbare Chips (Small Blind) gerundet.
-- Web: Knopf "KI" zwischen den Haenden, Kartenraster fuer die Heldenkarten,
-  Empfehlungs-Kasten mit "Uebernehmen" (traegt die Aktion normal ein).
 - Protokoll: `berater.empfehlung` merkt sich die Empfehlung samt Situation
   (`situation_von`); handelt der Held in genau dieser Situation, schreibt
   `tisch.aktion` eine Zeile in `empfehlungen` (befolgt ja/nein); Rueckgaengig loescht sie.
 - `profile.showdown_statistik`: WTSD, W$SD, Bluff-Anteil (River-Einsatz beim Showdown
   mit nur "hoechster Karte" oder verloren ohne gezeigte Karten; Untergrenze).
 
-## Sicherung und Aufraeumen (Reiter "Daten")
+## Sicherung und Aufraeumen (Blatt "Einstellungen")
 - `poker/wartung.py`: Sicherung per SQLite-backup in `sicherungen/` neben der DB
   (beim Serverstart und vor jedem Loeschen, die letzten 30 bleiben).
 - Spieler loeschen entfernt alle Haende, in denen er spielte (komplett, auch fuer
@@ -95,29 +107,27 @@ und schlaegt sie einen Zufalls-Bot? Messung in bb/100 ueber viele Haende.
   Spieler am laufenden Live-Abend sind geschuetzt. Abende und abgebrochene Haende
   (ausser der laufenden) lassen sich ebenfalls loeschen.
 
-## Analyse-Modus (Reiter "Analyse")
+## Spieler-Analyse (nur Kern)
 - `poker/analyse.py`: Verlauf pro Abend (Datum), Gewinnkurve (aufsummierte BB),
   KI-Auswertung (Hand "befolgt", wenn jede protokollierte Entscheidung befolgt),
   Fehlentscheidungen (teuerste zuerst), teuerste Haende, Gegner mit Typ + `ANPASSUNG`-Tipps.
-- Nur abgeschlossene Haende mit Ergebnis, alles in Big Blinds. Endpunkt `/api/analyse/{name}`,
-  Web: `web/analyse.js` (nach `live.js` geladen), Gewinnkurve als SVG mit Antipp-Anzeige.
+- Nur abgeschlossene Haende mit Ergebnis, alles in Big Blinds. Endpunkt `/api/analyse/{name}`.
 
-## Hand-Analyse und Odds-Tisch (Reiter "Analyse": Spieler | Haende | Tisch)
+## Hand-Analyse und Odds-Tisch (Reiter "Analyse" = Odds-Tisch)
 - `poker/handanalyse.py`: `analysiere_hand` rechnet eine gespeicherte Hand Strasse fuer
   Strasse nach (Pot/zu callen aus den Aktionen, Blinds Platz 0/1): Equity "wirklich"
   (gegen echte Karten, nur wenn alle aktiven Gegner bekannt; ab Flop exakt ausgezaehlt),
   "zufall" und "bereich" (`schaetze_bereich`), Outs, Pot Odds + Urteil bei jeder Entscheidung.
 - Fester Startwert pro Hand -> reproduzierbar. `hand_liste` = abgeschlossene Haende mit
   bekannten Karten; `odds_rechner` fuer freie Eingabe (1 Hand -> gegen Zufall).
-- Endpunkte `/api/haende/{heimrunde|lerntisch}[/{hand_id}]`, `/api/odds`;
-  Web: `web/handanalyse.js` (nach `lerntisch.js`, ersetzt `ladeAnalyse` durch den Umschalter).
-- Ansicht "Tisch" (`web/tischrechner.js`): 9 Plaetze um einen Tisch, antippen = dabei, Leiste mit
+- Endpunkte `/api/haende/{heimrunde|lerntisch}[/{hand_id}]`, `/api/odds` (ohne Oberflaeche).
+- Reiter "Analyse" (`web/tischrechner.js`): 9 Plaetze um einen Tisch, antippen = dabei, Leiste mit
   Kartenraster; Plaetze ohne Karten = unbekannte Hand. `odds_verlauf(haende, board, zufalls_gegner)`
   liefert Equity Preflop/Flop/Turn/River (`equity_gemischt`: bekannte + zufaellige Haende),
   Endpunkt `POST /api/odds/verlauf`. Knoepfe am Tisch mit CSS `translate` positionieren
   (nicht `transform`, das ueberschreibt `button:active { transform: scale() }`).
 
-## Lerntisch (Reiter "Lernen")
+## Lerntisch (nur Kern)
 - `poker/lerntisch.py`: ueben mit Spielgeld gegen Bots (Blinds 10/10 ct, 10 Euro, pleite ->
   neue 10 Euro). Echte Spieler ab 20 Haenden werden nachgeahmt (`nachahmer_werte`: Typ-Bot-Werte,
   VPIP/PFR/Aggression auf ihre Statistik umgerechnet), sonst naechster Grundtyp; dazu Typ-Bots.
@@ -125,7 +135,7 @@ und schlaegt sie einen Zufalls-Bot? Messung in bb/100 ueber viele Haende.
 - `schritt` = eine Bot-Aktion / neue Karten / Abrechnung (Web fragt alle 600 ms);
   `held_aktion` berechnet vorher den KI-Tipp (`berater.bewerte_situation`), zeigt ihn erst
   danach und protokolliert in `empfehlungen`. Die KI kennt echte Spieler aus der Heimrunde-DB.
-- Web: `web/lerntisch.js` (nach `analyse.js` geladen), Endpunkte unter `/api/lerntisch/...`.
+- Endpunkte unter `/api/lerntisch/...`.
 
 ## iPhone-Version (offline, GitHub Pages)
 - Gleicher Code wie am PC: `web/offline.js` (vor `app.js` geladen) erkennt GitHub Pages
@@ -186,7 +196,7 @@ Variante testen.
 3. Spielerprofile & Statistiken (SQLite) + Live-Eingabe (`poker/live.py`) fertig
 4. Spiel-Simulation mit Bots (erledigt: Zufalls-Bot, Equity-Bot, `simulation.db`)
 5. KI: Spielertypen erkennen, Gegenstrategie (regelbasiert erledigt, ML spaeter)
-6. Oberflaeche: CLI und Web-App (Timer, Clock, Kasse, Live-Abend)
+6. Oberflaeche: CLI und Web-App (Timer, Clock, Kasse, Bilanz, Odds-Tisch)
 
 ## Befehle
 - Tests: `python -m pytest`
