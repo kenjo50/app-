@@ -59,6 +59,21 @@ def sicherung_anlegen(datenbank_pfad, jetzt=None, behalten=SICHERUNGEN_BEHALTEN)
     return ziel
 
 
+def datenbank_als_bytes(datenbank_pfad):
+    """Saubere Kopie der Datenbank als Bytes (zum Herunterladen/Exportieren)."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as ordner:
+        ziel = Path(ordner) / "export.db"
+        von = sqlite3.connect(datenbank_pfad)
+        nach = sqlite3.connect(ziel)
+        try:
+            von.backup(nach)
+        finally:
+            nach.close()
+            von.close()
+        return ziel.read_bytes()
+
+
 def sicherungen_liste(datenbank_pfad):
     """Alle Sicherungen dieser Datenbank, neueste zuerst."""
     ordner = sicherungs_ordner(datenbank_pfad)
