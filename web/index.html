@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Heimrunde">
-  <meta name="theme-color" content="#0f1512">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <title>Poker-Heimrunde</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -17,334 +18,341 @@
 <body class="nur-anzeige">
 
 <!-- iPhone-Version: Startbildschirm, waehrend Python im Browser laedt (offline.js) -->
-<div id="offline-start" hidden><div class="text"></div><button onclick="location.reload()">Neu laden</button></div>
+<div id="offline-start" hidden><div class="text"></div><button class="haupt" onclick="location.reload()">Neu laden</button></div>
 
-<header>
-  <button id="aktivieren" class="haupt">🔊 Ton &amp; Bildschirm an</button>
-  <button id="ton-testen">Ton testen</button>
-  <label class="schalter"><input type="checkbox" id="steuergeraet"> Dieses Gerät steuert</label>
-</header>
-<p id="hinweis" class="hinweis" hidden></p>
+<!-- Ansage als Text (wie eine Mitteilung oben am Bildschirm) -->
 <div id="ansage" hidden></div>
 
-<nav>
-  <button data-tab="hand">Hand</button>
-  <button data-tab="timer" class="aktiv">Timer</button>
-  <button data-tab="clock">Clock</button>
-  <button data-tab="struktur">Blinds</button>
-  <button data-tab="turnier">Turnier</button>
-  <button data-tab="cash">Cash</button>
-  <button data-tab="bilanz">Bilanz</button>
-  <button data-tab="analyse">Analyse</button>
-  <button data-tab="lernen">Lernen</button>
-  <button data-tab="daten">Daten</button>
-</nav>
+<!-- Kopf: grosser Titel wie in iOS, rechts Ton und Einstellungen -->
+<header class="kopf">
+  <h1 id="titel">Timer</h1>
+  <div class="kopf-knoepfe">
+    <button id="aktivieren" class="rund" aria-label="Ton und Bildschirm einschalten">
+      <svg class="ton-aus" viewBox="0 0 24 24"><path d="M4 9.5h3l4.5-4v13l-4.5-4H4z"/><path d="M16 9.5l5 5m0-5l-5 5"/></svg>
+      <svg class="ton-an" viewBox="0 0 24 24"><path d="M4 9.5h3l4.5-4v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg>
+    </button>
+    <button id="einstellungen-auf" class="rund" aria-label="Einstellungen">
+      <svg viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 12h3m4 0h9M4 17h10m4 0h2"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="17" r="2"/></svg>
+    </button>
+  </div>
+</header>
+<p id="hinweis" class="hinweis" hidden></p>
 
-<!-- Clock-Banner: auf jedem Tab sichtbar, solange ein Clock läuft -->
+<!-- Clock-Banner: auf jedem Reiter sichtbar, solange ein Clock laeuft -->
 <div id="clock-banner" hidden>
-  <span>CLOCK</span> <strong id="clock-banner-zeit">30</strong>
-  <button class="steuerung" id="clock-banner-stopp">Stopp</button>
+  <span>Clock</span> <strong id="clock-banner-zeit">30</strong>
+  <button class="steuerung klein-knopf" id="clock-banner-stopp">Stopp</button>
 </div>
 
 <main>
-  <!-- ============ Hand (Live-Modus: Haende mitschreiben) ============ -->
-  <section id="tab-hand" hidden>
-    <!-- Abend einrichten -->
-    <div id="live-start" hidden>
-      <h2>Abend starten</h2>
-      <p class="klein">Spieler antippen (Reihenfolge = Sitzordnung, der Erste ist der erste Small Blind).</p>
-      <div id="ls-bekannte" class="chips-auswahl"></div>
-      <div class="zeile">
-        <input id="ls-neu" placeholder="Neuer Spieler" autocomplete="off">
-        <button id="ls-neu-knopf">+</button>
-      </div>
-      <div id="ls-reihenfolge"></div>
-      <div class="zeile">
-        <label>Small Blind € <input id="ls-sb" value="0,10" inputmode="decimal" class="kurz"></label>
-        <label>Big Blind € <input id="ls-bb" value="0,20" inputmode="decimal" class="kurz"></label>
-        <label>Stack € <input id="ls-stack" value="10" inputmode="decimal" class="kurz"></label>
-      </div>
-      <button id="ls-starten" class="haupt gross">Abend starten</button>
-    </div>
-
-    <!-- Laufender Abend -->
-    <div id="live-tisch" hidden>
-      <div id="lt-spieler" class="spielerleiste"></div>
-      <div id="lt-info" class="live-info"></div>
-      <div id="lt-board" class="board"></div>
-      <div id="lt-inhalt"></div>
-      <div id="lt-verlauf" class="klein verlauf"></div>
-    </div>
-    <!-- Feste Leiste unten: grosse Knoepfe fuer die Aktionen -->
-    <div id="lt-aktionen" class="aktionsleiste" hidden></div>
-  </section>
-
-  <!-- ============ Timer ============ -->
+  <!-- ============ Timer (mit Clock und Blindstruktur) ============ -->
   <section id="tab-timer">
-    <div id="timer-leer">
-      <p>Noch keine Blindstruktur geladen.</p>
-      <div class="zeile steuerung">
-        <select id="timer-vorlage"></select>
-        <button id="timer-vorlage-laden">Laden</button>
-      </div>
+    <div class="segment" id="timer-segment">
+      <button data-timer-ansicht="timer" class="aktiv">Timer</button>
+      <button data-timer-ansicht="clock">Clock</button>
+      <button data-timer-ansicht="blinds">Blinds</button>
     </div>
-    <div id="timer-anzeige" hidden>
-      <div id="level-titel">Level 1</div>
-      <div id="zeit" class="riesig">00:00</div>
-      <div id="blinds">25 / 50</div>
-      <div id="ante"></div>
-      <div class="info">
-        <div><span class="klein">Nächstes</span><br><span id="naechstes">–</span></div>
-        <div><span class="klein">Pause in</span><br><span id="pause-in">–</span></div>
-      </div>
-      <div class="steuerung knoepfe">
-        <button id="t-vorheriges">◀ Level</button>
-        <button id="t-start" class="haupt">Start</button>
-        <button id="t-naechstes">Level ▶</button>
-        <button id="t-minus">−1 Min</button>
-        <button id="t-plus">+1 Min</button>
-      </div>
-      <p class="klein" id="timer-vorlage-name"></p>
-      <div class="zeile steuerung">
-        <select id="timer-vorlage-2"></select>
-        <button id="timer-vorlage-laden-2">Andere Struktur laden</button>
-      </div>
-    </div>
-  </section>
 
-  <!-- ============ Clock ============ -->
-  <section id="tab-clock" hidden>
-    <div id="clock-zeit" class="riesig">30</div>
-    <div class="steuerung">
+    <!-- Turnier-Timer -->
+    <div id="ansicht-timer">
+      <div id="timer-leer" class="karte-flaeche leer-zustand">
+        <h2>Noch kein Timer</h2>
+        <p class="klein">Wähle eine Blindstruktur, dann kann es losgehen.</p>
+        <div class="steuerung">
+          <select id="timer-vorlage"></select>
+          <button id="timer-vorlage-laden" class="haupt gross">Struktur laden</button>
+        </div>
+      </div>
+      <div id="timer-anzeige" hidden>
+        <div class="karte-flaeche timer-karte">
+          <div id="level-titel" class="ueberschrift-klein">Level 1</div>
+          <div id="zeit" class="riesig">00:00</div>
+          <div class="fortschritt"><div id="fortschritt-balken"></div></div>
+          <div id="blinds">25 / 50</div>
+          <div id="ante"></div>
+        </div>
+        <div class="kacheln zwei">
+          <div><span class="klein">Nächstes Level</span><strong id="naechstes">–</strong></div>
+          <div><span class="klein">Pause in</span><strong id="pause-in">–</strong></div>
+        </div>
+        <div class="steuerung">
+          <div class="timer-knoepfe">
+            <button id="t-vorheriges" class="rund gross-rund" aria-label="Vorheriges Level">
+              <svg viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6zM7 6v12"/></svg></button>
+            <button id="t-start" class="haupt start-knopf">Start</button>
+            <button id="t-naechstes" class="rund gross-rund" aria-label="Nächstes Level">
+              <svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6zM17 6v12"/></svg></button>
+          </div>
+          <div class="zeile mitte">
+            <button id="t-minus">− 1 Min</button>
+            <button id="t-plus">+ 1 Min</button>
+          </div>
+          <h3 class="gruppen-titel">Blindstruktur</h3>
+          <div class="liste">
+            <div class="reihe"><span>Aktuell</span><span id="timer-vorlage-name" class="leise"></span></div>
+            <div class="reihe">
+              <select id="timer-vorlage-2"></select>
+              <button id="timer-vorlage-laden-2" class="klein-knopf">Laden</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clock Call -->
+    <div id="ansicht-clock" hidden>
+      <div class="karte-flaeche timer-karte">
+        <div class="ueberschrift-klein">Bedenkzeit</div>
+        <div id="clock-zeit" class="riesig">30</div>
+        <div class="klein">Sekunden</div>
+      </div>
+      <div class="steuerung">
+        <div class="segment" id="clock-dauer">
+          <button class="dauer aktiv" data-sekunden="30">30 s</button>
+          <button class="dauer" data-sekunden="45">45 s</button>
+          <button class="dauer" data-sekunden="60">60 s</button>
+        </div>
+        <div class="liste">
+          <label class="reihe"><span>Eigene Dauer (Sekunden)</span>
+            <input type="number" id="clock-sekunden" min="1" value="30" inputmode="numeric"></label>
+        </div>
+        <button id="clock-start" class="haupt gross">Clock starten</button>
+        <button id="clock-stopp" class="gross">Gehandelt – Stopp</button>
+      </div>
+      <p class="klein fuss">Der Turnier-Timer läuft währenddessen weiter.</p>
+    </div>
+
+    <!-- Blindstruktur bearbeiten -->
+    <div id="ansicht-blinds" hidden>
+      <div class="liste">
+        <div class="reihe">
+          <select id="s-vorlage"></select>
+          <span class="knoepfe">
+            <button id="s-laden" class="klein-knopf">Öffnen</button>
+            <button id="s-loeschen" class="klein-knopf gefahr">Löschen</button>
+          </span>
+        </div>
+      </div>
+      <div class="karte-flaeche ohne-rand">
+        <table id="s-tabelle">
+          <thead><tr><th>#</th><th>SB</th><th>BB</th><th>Ante</th><th>Min</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
       <div class="zeile mitte">
-        <button class="dauer" data-sekunden="30">30 s</button>
-        <button class="dauer" data-sekunden="45">45 s</button>
-        <button class="dauer" data-sekunden="60">60 s</button>
-        <input type="number" id="clock-sekunden" min="1" value="30" inputmode="numeric"> s
+        <button id="s-plus-level">+ Level</button>
+        <button id="s-plus-pause">+ Pause</button>
       </div>
-      <button id="clock-start" class="haupt gross">Clock!</button>
-      <button id="clock-stopp" class="gross">Gehandelt – Stopp</button>
+      <div class="liste">
+        <div class="reihe">
+          <input id="s-name" placeholder="Name der Vorlage" class="links">
+          <button id="s-speichern" class="klein-knopf">Speichern</button>
+        </div>
+      </div>
+      <button id="s-verwenden" class="haupt gross steuerung">Im Timer verwenden</button>
+      <p class="klein fuss">Unsere Chips: 25, 100, 500, 1000 – alle Beträge müssen durch 25 teilbar sein.
+        Startstack 3000.</p>
     </div>
-    <p class="klein">Der Turnier-Timer läuft währenddessen weiter.</p>
-  </section>
-
-  <!-- ============ Blindstruktur ============ -->
-  <section id="tab-struktur" hidden>
-    <div class="zeile">
-      <select id="s-vorlage"></select>
-      <button id="s-laden">Bearbeiten</button>
-      <button id="s-loeschen">Löschen</button>
-    </div>
-    <table id="s-tabelle">
-      <thead><tr><th>#</th><th>SB</th><th>BB</th><th>Ante</th><th>Min</th><th></th></tr></thead>
-      <tbody></tbody>
-    </table>
-    <div class="zeile">
-      <button id="s-plus-level">+ Level</button>
-      <button id="s-plus-pause">+ Pause</button>
-    </div>
-    <div class="zeile">
-      <input id="s-name" placeholder="Name der Vorlage">
-      <button id="s-speichern">Speichern</button>
-    </div>
-    <button id="s-verwenden" class="haupt steuerung">Im Timer verwenden</button>
-    <p class="klein">Unsere Chips: 25, 100, 500, 1000 – alle Beträge müssen durch 25 teilbar sein.
-      Startstack 3000.</p>
   </section>
 
   <!-- ============ Turnier-Kasse ============ -->
   <section id="tab-turnier" hidden>
     <div id="turnier-neu">
-      <h2>Neues Turnier</h2>
-      <label>Name <input id="tn-name" placeholder="z. B. Freitag"></label>
-      <label>Buy-in (€) <input id="tn-buyin" value="10" inputmode="decimal"></label>
-      <label>Rebuy (€) <input id="tn-rebuy" placeholder="wie Buy-in" inputmode="decimal"></label>
-      <label>Add-on (€) <input id="tn-addon" placeholder="wie Buy-in" inputmode="decimal"></label>
-      <label>Auszahlung (%) <input id="tn-auszahlung" value="60/30/10"></label>
-      <button id="tn-anlegen" class="haupt">Turnier anlegen</button>
-      <h2>Offene Turniere</h2>
-      <div id="turnier-offene"></div>
+      <h3 class="gruppen-titel">Neues Turnier</h3>
+      <div class="liste">
+        <label class="reihe"><span>Name</span><input id="tn-name" placeholder="z. B. Freitag"></label>
+        <label class="reihe"><span>Buy-in (€)</span><input id="tn-buyin" value="10" inputmode="decimal"></label>
+        <label class="reihe"><span>Rebuy (€)</span><input id="tn-rebuy" placeholder="wie Buy-in" inputmode="decimal"></label>
+        <label class="reihe"><span>Add-on (€)</span><input id="tn-addon" placeholder="wie Buy-in" inputmode="decimal"></label>
+        <label class="reihe"><span>Auszahlung (%)</span><input id="tn-auszahlung" value="60/30/10"></label>
+      </div>
+      <button id="tn-anlegen" class="haupt gross">Turnier anlegen</button>
+      <h3 class="gruppen-titel">Offene Turniere</h3>
+      <div id="turnier-offene" class="liste"></div>
     </div>
     <div id="turnier-detail" hidden>
+      <button id="tu-wechseln" class="zurueck">‹ Alle Turniere</button>
       <div class="kacheln">
         <div><span class="klein">Einträge</span><strong id="tu-eintraege">0</strong></div>
         <div><span class="klein">Preisgeld</span><strong id="tu-preisgeld">0 €</strong></div>
         <div><span class="klein">Im Spiel</span><strong id="tu-imspiel">0</strong></div>
       </div>
-      <p class="klein" id="tu-preise"></p>
-      <table id="tu-auszahlung"><thead><tr><th>Platz</th><th>%</th><th>Betrag</th><th></th></tr></thead><tbody></tbody></table>
-      <div class="zeile">
-        <input id="tu-auszahlung-neu" placeholder="z. B. 50/30/20">
-        <button id="tu-auszahlung-aendern">Auszahlung ändern</button>
+      <p class="klein fuss" id="tu-preise"></p>
+
+      <div id="tu-ausgleich" hidden></div>
+
+      <div id="tu-anmeldung">
+        <h3 class="gruppen-titel">Spieler anmelden</h3>
+        <div class="liste">
+          <div class="reihe">
+            <input id="tu-name" class="links" placeholder="Name" autocomplete="off" enterkeyhint="done">
+            <button id="tu-buyin" class="klein-knopf haupt">Buy-in</button>
+          </div>
+        </div>
+        <div id="tu-vorschlaege" class="vorschlaege"></div>
       </div>
-      <h2>Spieler</h2>
-      <div class="zeile">
-        <input id="tu-name" list="spielerliste" placeholder="Name" autocomplete="off">
-        <button id="tu-buyin" class="haupt">Buy-in</button>
+
+      <h3 class="gruppen-titel">Spieler</h3>
+      <div id="tu-spieler" class="liste"></div>
+
+      <h3 class="gruppen-titel">Auszahlung</h3>
+      <div id="tu-auszahlung" class="liste"></div>
+      <div class="liste" id="tu-auszahlung-form">
+        <div class="reihe">
+          <input id="tu-auszahlung-neu" class="links" placeholder="z. B. 50/30/20">
+          <button id="tu-auszahlung-aendern" class="klein-knopf">Ändern</button>
+        </div>
       </div>
-      <table id="tu-spieler"><tbody></tbody></table>
-      <div id="tu-ausgleich" class="kontrolle ok" hidden></div>
-      <div class="zeile">
-        <button id="tu-abschliessen">Turnier abschließen</button>
-        <button id="tu-wechseln">Anderes Turnier</button>
-      </div>
+
+      <button id="tu-abschliessen" class="haupt gross">Turnier abschließen</button>
     </div>
   </section>
 
   <!-- ============ Cash Game ============ -->
   <section id="tab-cash" hidden>
     <div id="cash-neu">
-      <h2>Neues Cash Game</h2>
-      <label>Name <input id="cn-name" placeholder="z. B. Samstag"></label>
-      <button id="cn-anlegen" class="haupt">Cash Game anlegen</button>
-      <h2>Offene Cash Games</h2>
-      <div id="cash-offene"></div>
+      <h3 class="gruppen-titel">Neues Cash Game</h3>
+      <div class="liste">
+        <label class="reihe"><span>Name</span><input id="cn-name" placeholder="z. B. Samstag"></label>
+      </div>
+      <button id="cn-anlegen" class="haupt gross">Cash Game anlegen</button>
+      <h3 class="gruppen-titel">Offene Cash Games</h3>
+      <div id="cash-offene" class="liste"></div>
     </div>
     <div id="cash-detail" hidden>
-      <div class="zeile">
-        <input id="ca-name" list="spielerliste" placeholder="Neuer Spieler" autocomplete="off">
-        <input id="ca-betrag" value="10,00" inputmode="decimal" class="kurz"> €
-        <button id="ca-buyin" class="haupt">Buy-in</button>
+      <button id="ca-wechseln" class="zurueck">‹ Alle Cash Games</button>
+      <div class="kacheln">
+        <div><span class="klein">Buy-ins</span><strong id="ca-summe-ein">0 €</strong></div>
+        <div><span class="klein">Cash-outs</span><strong id="ca-summe-aus">0 €</strong></div>
+        <div><span class="klein">Spieler</span><strong id="ca-anzahl">0</strong></div>
       </div>
-      <p class="klein">Nachkaufen: beim Spieler auf „Rebuy“ tippen (Betrag wie im Feld oben).</p>
+
+      <div id="ca-anmeldung">
+        <h3 class="gruppen-titel">Buy-in</h3>
+        <div class="liste">
+          <div class="reihe">
+            <input id="ca-name" class="links" placeholder="Neuer Spieler" autocomplete="off" enterkeyhint="done">
+            <button id="ca-buyin" class="klein-knopf haupt">Buy-in</button>
+          </div>
+          <label class="reihe"><span>Betrag (€)</span><input id="ca-betrag" value="10,00" inputmode="decimal"></label>
+        </div>
+        <div id="ca-vorschlaege" class="vorschlaege"></div>
+        <p class="klein fuss">Nachkaufen: beim Spieler auf „Rebuy“ tippen (Betrag wie im Feld oben).</p>
+      </div>
+
+      <h3 class="gruppen-titel">Spieler</h3>
       <div id="ca-spieler"></div>
       <div id="ca-kontrolle" class="kontrolle"></div>
-      <div class="zeile">
-        <button id="ca-abschliessen">Cash Game abschließen</button>
-        <button id="ca-wechseln">Anderes Cash Game</button>
-      </div>
+      <div id="ca-ausgleich"></div>
+      <button id="ca-abschliessen" class="haupt gross">Cash Game abschließen</button>
     </div>
   </section>
 
   <!-- ============ Bilanz ============ -->
   <section id="tab-bilanz" hidden>
-    <div class="zeile">
-      <select id="b-art">
-        <option value="">Alle Abende</option>
-        <option value="turnier">Nur Turniere</option>
-        <option value="cash">Nur Cash Games</option>
-      </select>
+    <div class="segment" id="b-art">
+      <button data-b-art="" class="aktiv">Abrechnen</button>
+      <button data-b-art="rangliste">Rangliste</button>
     </div>
-    <table id="b-tabelle">
-      <thead><tr><th>Spieler</th><th>Abende</th><th>Ein</th><th>Aus</th><th>Saldo</th></tr></thead>
-      <tbody></tbody>
-    </table>
-    <p class="klein">Nur abgeschlossene Abende zählen.</p>
 
-    <h2>Gemeinsam abrechnen</h2>
-    <p class="klein">Abende anhaken (z. B. Turnier und Cash Game vom selben Abend). Pro Spieler
-      wird alles zusammengezählt, dann so wenig wie möglich überwiesen.</p>
-    <div id="g-abende"></div>
-    <div id="g-ergebnis"></div>
+    <!-- Gemeinsam abrechnen: wer zahlt wem? -->
+    <div id="b-ansicht-abrechnen">
+      <h3 class="gruppen-titel">Abende auswählen</h3>
+      <div id="g-abende" class="liste"></div>
+      <p class="klein fuss">Zum Beispiel Turnier und Cash Game vom selben Abend. Pro Spieler wird alles
+        zusammengezählt, dann so wenig wie möglich überwiesen.</p>
+      <div id="g-ergebnis"></div>
+    </div>
+
+    <!-- Rangliste ueber alle abgeschlossenen Abende -->
+    <div id="b-ansicht-rangliste" hidden>
+      <div class="segment klein-segment" id="b-filter">
+        <button data-b-filter="" class="aktiv">Alle</button>
+        <button data-b-filter="turnier">Turniere</button>
+        <button data-b-filter="cash">Cash Games</button>
+      </div>
+      <div id="b-tabelle" class="liste"></div>
+      <p class="klein fuss">Nur abgeschlossene Abende zählen.</p>
+    </div>
   </section>
-  <!-- ============ Daten: Sicherung und Aufraeumen ============ -->
-  <!-- ============ Analyse: Was lief gut, was schlecht? ============ -->
+
+  <!-- ============ Analyse: Odds-Tisch ============ -->
   <section id="tab-analyse" hidden>
-    <div class="umschalter">
-      <button data-an-ansicht="spieler" class="aktiv">Spieler</button>
-      <button data-an-ansicht="haende">Hände</button>
-      <button data-an-ansicht="rechner">Tisch</button>
-    </div>
-    <div id="an-ansicht-spieler">
-      <label>Spieler <select id="an-spieler"></select></label>
-      <div id="an-inhalt"></div>
-    </div>
-    <div id="an-ansicht-haende" hidden>
-      <div class="zeile">
-        <label>Aus <select id="ha-quelle">
-          <option value="lerntisch">Lerntisch</option>
-          <option value="heimrunde">Heimrunde</option>
-        </select></label>
-        <label>Spieler <select id="ha-spieler"></select></label>
-      </div>
-      <div id="ha-liste"></div>
-      <div id="ha-detail" hidden></div>
-    </div>
-    <div id="an-ansicht-rechner" hidden>
-      <p class="klein">Platz antippen = Spieler ist dabei, dann seine Karten wählen (ohne Karten
-        zählt er als unbekannte Hand). Board in der Mitte antippen für Flop, Turn, River.</p>
-      <div id="tr-tisch" class="tr-tisch"></div>
-      <div id="tr-hinweis" class="klein"></div>
-      <div id="tr-ergebnis"></div>
-      <div id="tr-leiste" class="tr-leiste" hidden></div>
-    </div>
-  </section>
-
-  <!-- ============ Lerntisch: ueben gegen Bots, die echte Spieler nachahmen ============ -->
-  <section id="tab-lernen" hidden>
-    <div id="lr-start" hidden>
-      <h2>Lerntisch</h2>
-      <p class="klein">Üben mit Spielgeld (Blinds 0,10 / 0,10 €, 10 € pro Spieler, wer pleite ist,
-        bekommt neue 10 €). Die Bots spielen wie deine Mitspieler. Nach jeder Entscheidung
-        siehst du, was die KI gemacht hätte. Gespeichert wird in einer eigenen Datenbank.</p>
-      <label>Dein Name <input id="lr-held" list="spielerliste" autocomplete="off"></label>
-      <h2>Gegner aus der Runde</h2>
-      <div id="lr-echte" class="chips-auswahl"></div>
-      <h2>Typ-Bots dazu</h2>
-      <div class="chips-auswahl">
-        <button class="klein-knopf" data-lr-typ="felsen">+ Felsen</button>
-        <button class="klein-knopf" data-lr-typ="station">+ Calling Station</button>
-        <button class="klein-knopf" data-lr-typ="maniac">+ Maniac</button>
-        <button class="klein-knopf" data-lr-typ="tag">+ TAG</button>
-      </div>
-      <h2>Am Tisch</h2>
-      <div id="lr-auswahl"></div>
-      <button id="lr-los" class="haupt gross">Los geht's</button>
-    </div>
-
-    <div id="lr-tisch" hidden>
-      <p id="lr-sitzung" class="klein"></p>
-      <div id="lr-spieler" class="spielerleiste"></div>
-      <p id="lr-info" class="live-info"></p>
-      <div id="lr-board" class="board"></div>
-      <div id="lr-meine" class="held-karten"></div>
-      <div id="lr-tipp"></div>
-      <div id="lr-ergebnis"></div>
-      <div id="lr-raise"></div>
-      <div id="lr-verlauf" class="klein verlauf"></div>
-      <button id="lr-beenden" class="klein-knopf gefahr abbrechen-knopf">Sitzung beenden</button>
-      <div id="lr-aktionen" class="aktionsleiste" hidden></div>
-    </div>
-
-    <div id="lr-ende" hidden></div>
-  </section>
-
-  <section id="tab-daten" hidden>
-    <h2>Sicherungen</h2>
-    <p class="klein">Beim Start des Servers und vor jedem Löschen wird automatisch gesichert
-      (die letzten 30 bleiben, im Ordner „sicherungen“ neben der Datenbank).</p>
-    <button id="d-sichern">Jetzt sichern</button>
-    <button id="d-export">Sicherung exportieren</button>
-    <p class="klein">„Exportieren“ speichert die ganze Datenbank als Datei (iPhone: „In Dateien sichern“,
-      z. B. in iCloud). Auf dem iPhone liegen die Daten sonst nur in dieser App.</p>
-    <div id="d-sicherungen" class="klein"></div>
-
-    <h2>Spieler</h2>
-    <p class="klein">Löschen entfernt den Spieler mit allen Händen, in denen er mitgespielt hat.</p>
-    <table id="d-spieler"><tbody></tbody></table>
-
-    <h2>Abende (Turnier / Cash Game)</h2>
-    <table id="d-abende"><tbody></tbody></table>
-
-    <h2>Abgebrochene Hände</h2>
-    <p id="d-abgebrochen"></p>
+    <p class="klein fuss oben">Platz antippen = Spieler ist dabei, dann seine Karten wählen (ohne Karten
+      zählt er als unbekannte Hand). Board in der Mitte antippen für Flop, Turn, River.</p>
+    <div id="tr-tisch" class="tr-tisch"></div>
+    <div class="zeile mitte"><button id="tr-neu" class="klein-knopf">Neue Hand</button></div>
+    <div id="tr-hinweis" class="klein fuss mitte-text"></div>
+    <div id="tr-ergebnis"></div>
   </section>
 </main>
 
-<datalist id="spielerliste"></datalist>
+<!-- Kartenauswahl fuer den Odds-Tisch (schiebt sich von unten herein) -->
+<div id="tr-leiste" class="tr-leiste" hidden></div>
+
+<!-- ============ Leiste unten (wie in iOS) ============ -->
+<nav class="tableiste">
+  <button data-tab="timer" class="aktiv">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.500v4l2.5 2M9.5 3h5"/></svg>
+    <span>Timer</span></button>
+  <button data-tab="turnier">
+    <svg viewBox="0 0 24 24"><path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0zM7.5 5.500H4.500V7a3 3 0 0 0 3 3m9-4.500h3V7a3 3 0 0 1-3 3M12 13.500V17m-3.5 3h7M9.5 17h5v3h-5z"/></svg>
+    <span>Turnier</span></button>
+  <button data-tab="cash">
+    <svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 10v4m11-4v4"/></svg>
+    <span>Cash</span></button>
+  <button data-tab="bilanz">
+    <svg viewBox="0 0 24 24"><path d="M4 8.500h14m-3.5-3.500l3.5 3.5-3.5 3.500M20 15.500H6m3.5-3.500L6 15.5 9.5 19"/></svg>
+    <span>Bilanz</span></button>
+  <button data-tab="analyse">
+    <svg viewBox="0 0 24 24"><rect x="4" y="5" width="9.5" height="13.5" rx="2" transform="rotate(-8 8.75 11.75)"/><path d="M14.5 6.200l3.3.900a2 2 0 0 1 1.4 2.450l-2.3 8.600a2 2 0 0 1-2.450 1.400l-.9-.24"/></svg>
+    <span>Analyse</span></button>
+</nav>
+
 <div id="meldung" hidden></div>
 
-<!-- Statistik eines Spielers (ueber allem) -->
-<div id="statistik-blatt" class="blatt" hidden></div>
+<!-- ============ Einstellungen (Blatt von unten) ============ -->
+<div id="schleier" class="schleier" hidden></div>
+<div id="einstellungen" class="blatt" hidden>
+  <div class="blatt-kopf">
+    <h2>Einstellungen</h2>
+    <button id="einstellungen-zu" class="klein-knopf">Fertig</button>
+  </div>
+  <div class="blatt-inhalt">
+    <h3 class="gruppen-titel">Dieses Gerät</h3>
+    <div class="liste">
+      <label class="reihe"><span>Dieses Gerät steuert</span>
+        <input type="checkbox" id="steuergeraet" class="schalter"></label>
+      <div class="reihe"><span>Ton &amp; Sprachansage</span>
+        <button id="ton-testen" class="klein-knopf">Testen</button></div>
+    </div>
+    <p class="klein fuss">Nur das steuernde Gerät zeigt die Knöpfe für Timer und Clock.
+      Für Ansagen oben rechts den Lautsprecher antippen (iPhone: Stummschalter aus).</p>
 
-<!-- offline.js zuerst (iPhone-Version, serverFetch), dann app.js: live.js benutzt dessen
-     Hilfsfunktionen ($, api, euro, ...) -->
+    <h3 class="gruppen-titel">Sicherung</h3>
+    <div class="liste">
+      <div class="reihe"><span>Sicherung anlegen</span><button id="d-sichern" class="klein-knopf">Sichern</button></div>
+      <div class="reihe"><span>Als Datei speichern</span><button id="d-export" class="klein-knopf">Exportieren</button></div>
+    </div>
+    <p class="klein fuss"><span id="d-sicherungen"></span> „Exportieren“ speichert die ganze Datenbank
+      als Datei (iPhone: „In Dateien sichern“). Auf dem iPhone liegen die Daten sonst nur in dieser App.</p>
+
+    <div id="d-bereich">
+      <h3 class="gruppen-titel">Abende</h3>
+      <div id="d-abende" class="liste"></div>
+
+      <h3 class="gruppen-titel">Spieler</h3>
+      <div id="d-spieler" class="liste"></div>
+      <p class="klein fuss">Löschen entfernt den Spieler mit allen gespeicherten Händen. Steht er noch
+        in einem Abend, muss zuerst der Abend gelöscht werden.</p>
+    </div>
+  </div>
+</div>
+
+<!-- offline.js zuerst (iPhone-Version, serverFetch), dann app.js: tischrechner.js benutzt
+     dessen Hilfsfunktionen ($, api, esc, ...) -->
 <script src="offline.js"></script>
 <script src="app.js"></script>
-<script src="live.js"></script>
-<script src="analyse.js"></script>
-<script src="lerntisch.js"></script>
-<script src="handanalyse.js"></script>
 <script src="tischrechner.js"></script>
 </body>
 </html>
