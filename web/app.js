@@ -178,8 +178,7 @@ function tonFreischalten() {
     quelle.start(0);
   }
   tonAktiv = true;
-  $("aktivieren").textContent = "🔊 Ton ist an";
-  $("aktivieren").classList.remove("haupt");
+  $("aktivieren").classList.add("an");
 }
 
 $("aktivieren").addEventListener("click", () => {
@@ -200,7 +199,7 @@ $("ton-testen").addEventListener("click", () => {
 let ansageTimer = null;
 function zeigeAnsage(text) {
   const el = $("ansage");
-  el.textContent = "📢 " + text;
+  el.textContent = text;
   el.hidden = false;
   clearTimeout(ansageTimer);
   ansageTimer = setTimeout(() => (el.hidden = true), 4000);
@@ -223,38 +222,62 @@ function istSteuergeraet() {
   return $("steuergeraet").checked;
 }
 
-$("steuergeraet").checked = speicher("steuergeraet") === "1";
+// iPhone-Version: es gibt nur dieses eine Geraet, also steuert es von Anfang an
+$("steuergeraet").checked = speicher("steuergeraet") === "1" ||
+  (OFFLINE && speicher("steuergeraet") === null);
 document.body.classList.toggle("nur-anzeige", !istSteuergeraet());
 $("steuergeraet").addEventListener("change", () => {
   speicher("steuergeraet", istSteuergeraet() ? "1" : "0");
   document.body.classList.toggle("nur-anzeige", !istSteuergeraet());
 });
 
-// ---------------- Tabs ----------------
+// ---------------- Reiter (Leiste unten) ----------------
 
-const TABS = ["hand", "timer", "clock", "struktur", "turnier", "cash", "bilanz", "analyse", "lernen", "daten"];
+const TABS = ["timer", "turnier", "cash", "bilanz", "analyse"];
+const TITEL = { timer: "Timer", turnier: "Turnier", cash: "Cash Game", bilanz: "Bilanz", analyse: "Analyse" };
 
 function zeigeTab(name) {
+  if (!TABS.includes(name)) name = "timer";
   for (const tab of TABS) {
     $("tab-" + tab).hidden = tab !== name;
   }
-  document.querySelectorAll("nav button").forEach((b) => {
+  document.querySelectorAll(".tableiste button").forEach((b) => {
     b.classList.toggle("aktiv", b.dataset.tab === name);
   });
+  $("titel").textContent = TITEL[name];
+  $("tr-leiste").hidden = true;      // Kartenauswahl gehoert nur zum Reiter "Analyse"
   speicher("tab", name);
+  window.scrollTo(0, 0);
   if (name === "turnier") ladeTurnier();
   if (name === "cash") ladeCash();
   if (name === "bilanz") ladeBilanz();
-  if (name === "daten") ladeDaten();
-  // ladeLive kommt aus live.js, das erst nach app.js geladen wird
-  if (name === "hand" && typeof ladeLive === "function") ladeLive();
-  if (name === "analyse" && typeof ladeAnalyse === "function") ladeAnalyse();
-  if (name === "lernen" && typeof ladeLerntisch === "function") ladeLerntisch();
-  if (name === "struktur" && struktur.length === 0) strukturAusVorlage();
+  // zeichneTischrechner kommt aus tischrechner.js, das erst nach app.js geladen wird
+  if (name === "analyse" && typeof zeichneTischrechner === "function") zeichneTischrechner();
 }
 
-document.querySelectorAll("nav button").forEach((b) => {
+document.querySelectorAll(".tableiste button").forEach((b) => {
   b.addEventListener("click", () => zeigeTab(b.dataset.tab));
+});
+
+// Umschalter mit mehreren Feldern: das angetippte Feld hervorheben
+function segmentWaehlen(segment, knopf) {
+  segment.querySelectorAll("button").forEach((b) => b.classList.toggle("aktiv", b === knopf));
+}
+
+// Im Reiter "Timer": Timer | Clock | Blinds
+function zeigeTimerAnsicht(name) {
+  if (!["timer", "clock", "blinds"].includes(name)) name = "timer";
+  for (const ansicht of ["timer", "clock", "blinds"]) {
+    $("ansicht-" + ansicht).hidden = ansicht !== name;
+  }
+  segmentWaehlen($("timer-segment"), $("timer-segment").querySelector(`[data-timer-ansicht="${name}"]`));
+  speicher("timer-ansicht", name);
+  if (name === "blinds" && struktur.length === 0) strukturAusVorlage();
+}
+
+$("timer-segment").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b) zeigeTimerAnsicht(b.dataset.timerAnsicht);
 });
 
 // ---------------- Status vom Server ----------------
@@ -300,10 +323,10 @@ function spieleAnsage(ansage, jetzt) {
   // Ansagen, die laenger als 5 Sekunden her sind (z. B. Handy war im
   // Hintergrund), werden nicht mehr vorgelesen.
   if (jetzt - ansage.zeit > 5) return;
-  const text = ansage.art === "piep" ? "PIEP – Zeit ist um!" : ansage.text;
+  const text = ansage.art === "piep" ? "Zeit ist um!" : ansage.text;
   // Text immer anzeigen; sprechen nur, wenn auf diesem Geraet der Ton an ist.
   // (Jedes Geraet mit "Ton an" spricht - am besten nur eines einschalten.)
-  zeigeAnsage(tonAktiv ? text : text + "  (Ton aus – oben auf 🔊 tippen)");
+  zeigeAnsage(tonAktiv ? text : text + "  (Ton aus – oben den Lautsprecher antippen)");
   if (!tonAktiv) return;
   if (ansage.art === "piep") piep();
   else sprich(ansage.text);
@@ -326,7 +349,7 @@ function zeigeTimerKopf() {
   const hatTimer = stand && stand.timer;
   $("timer-leer").hidden = !!hatTimer;
   $("timer-anzeige").hidden = !hatTimer;
-  $("timer-vorlage-name").textContent = hatTimer ? "Struktur: " + stand.vorlage : "";
+  $("timer-vorlage-name").textContent = hatTimer ? stand.vorlage : "";
 }
 
 function zeichne() {
@@ -337,8 +360,11 @@ function zeichne() {
     $("zeit").textContent = zeitText(rest);
     $("zeit").classList.toggle("warnung", t.laeuft && rest <= 60);
     $("zeit").classList.toggle("angehalten", !t.laeuft);
+    // Balken: wie viel vom Level schon vorbei ist
+    const anteil = 1 - Math.max(0, rest) / (t.minuten * 60);
+    $("fortschritt-balken").style.width = Math.min(100, Math.max(0, anteil * 100)) + "%";
     $("level-titel").textContent = t.pause ? "Pause" : `Level ${t.nummer}`;
-    $("blinds").textContent = t.pause ? "☕" : `${t.small_blind} / ${t.big_blind}`;
+    $("blinds").textContent = t.pause ? "Pause" : `${t.small_blind} / ${t.big_blind}`;
     $("ante").textContent = !t.pause && t.ante ? `Ante ${t.ante}` : "";
     $("naechstes").textContent = levelText(t.naechstes);
     if (t.zeit_bis_pause === null) {
@@ -347,7 +373,7 @@ function zeichne() {
       const bisPause = t.laeuft ? t.zeit_bis_pause - (serverJetzt() - stand.jetzt) : t.zeit_bis_pause;
       $("pause-in").textContent = zeitText(bisPause);
     }
-    $("t-start").textContent = t.vorbei ? "Ende" : t.laeuft ? "Pause" : "Start";
+    $("t-start").textContent = t.vorbei ? "Ende" : t.laeuft ? "Anhalten" : "Start";
   }
 
   const c = stand.clock;
@@ -385,7 +411,7 @@ async function ladeVorlagenListe() {
 
 async function vorlageInTimer(name, knopf) {
   if (stand && stand.timer && stand.timer.laeuft &&
-      !bestaetigt(knopf, "Timer läuft – wirklich neu laden?")) return;
+      !bestaetigt(knopf, "Timer läuft – sicher?")) return;
   await api("/api/timer/laden", "POST", { vorlage: name });
   await holeStatus();
   zeigeTimerKopf();
@@ -397,8 +423,16 @@ $("timer-vorlage-laden-2").addEventListener("click",
 
 // ---------------- Clock ----------------
 
-document.querySelectorAll("button.dauer").forEach((b) => {
-  b.addEventListener("click", () => ($("clock-sekunden").value = b.dataset.sekunden));
+$("clock-dauer").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  $("clock-sekunden").value = b.dataset.sekunden;
+  segmentWaehlen($("clock-dauer"), b);
+});
+$("clock-sekunden").addEventListener("input", () => {
+  // Eigene Dauer getippt: passt sie zu einem der drei Felder, dieses hervorheben
+  const passend = $("clock-dauer").querySelector(`[data-sekunden="${$("clock-sekunden").value}"]`);
+  segmentWaehlen($("clock-dauer"), passend);
 });
 $("clock-start").addEventListener("click", async () => {
   await api("/api/clock/start", "POST", { sekunden: Number($("clock-sekunden").value) });
@@ -419,15 +453,15 @@ function zeichneStruktur() {
   let nummer = 0;
   const zeilen = struktur.map((lvl, i) => {
     if (lvl.pause) {
-      return `<tr class="pause"><td>☕</td><td colspan="3">Pause</td>
-        <td><input data-i="${i}" data-feld="minuten" type="number" value="${lvl.minuten}"></td>
-        <td><button class="klein-knopf" data-weg="${i}">✕</button></td></tr>`;
+      return `<tr class="pause"><td></td><td colspan="3">Pause</td>
+        <td><input data-i="${i}" data-feld="minuten" type="number" inputmode="numeric" value="${lvl.minuten}"></td>
+        <td><button data-weg="${i}" aria-label="Entfernen">✕</button></td></tr>`;
     }
     nummer += 1;
     const feld = (name) =>
       `<td><input data-i="${i}" data-feld="${name}" type="number" inputmode="numeric" value="${lvl[name] ?? 0}"></td>`;
-    return `<tr><td>${nummer}</td>${feld("small_blind")}${feld("big_blind")}${feld("ante")}${feld("minuten")}
-      <td><button class="klein-knopf" data-weg="${i}">✕</button></td></tr>`;
+    return `<tr><td class="leise">${nummer}</td>${feld("small_blind")}${feld("big_blind")}${feld("ante")}${feld("minuten")}
+      <td><button data-weg="${i}" aria-label="Entfernen">✕</button></td></tr>`;
   });
   $("s-tabelle").querySelector("tbody").innerHTML = zeilen.join("");
 }
@@ -477,7 +511,7 @@ $("s-speichern").addEventListener("click", async () => {
 });
 $("s-loeschen").addEventListener("click", async () => {
   const name = $("s-vorlage").value;
-  if (!bestaetigt($("s-loeschen"), "Wirklich löschen?")) return;
+  if (!bestaetigt($("s-loeschen"), "Sicher?")) return;
   await api("/api/vorlagen/" + encodeURIComponent(name), "DELETE");
   await ladeVorlagenListe();
 });
@@ -487,14 +521,27 @@ $("s-verwenden").addEventListener("click", async () => {
   await api("/api/timer/laden", "POST", { levels: struktur, name: $("s-name").value || "Eigene Struktur" });
   await holeStatus();
   zeigeTimerKopf();
-  zeigeTab("timer");
+  zeigeTimerAnsicht("timer");
 });
 
-// ---------------- Spielerliste (Vorschlaege beim Tippen) ----------------
+// ---------------- Gemeinsames fuer Turnier und Cash Game ----------------
 
-async function ladeSpielerliste() {
+function datumText(zeitpunkt) {
+  // "2026-12-03T20:15:00" -> "03.12.2026"
+  return zeitpunkt.slice(8, 10) + "." + zeitpunkt.slice(5, 7) + "." + zeitpunkt.slice(0, 4);
+}
+
+// Bekannte Spieler als Knoepfe unter dem Namensfeld: antippen traegt den Namen ein.
+// schonDabei: Namen, die an diesem Abend bereits mitspielen (werden nicht angeboten).
+async function zeigeVorschlaege(ziel, feld, schonDabei) {
   const daten = await api("/api/spieler");
-  $("spielerliste").innerHTML = daten.namen.map((n) => `<option value="${esc(n)}">`).join("");
+  const dabei = new Set(schonDabei.map((n) => n.toLowerCase()));
+  const namen = daten.namen.filter((n) => !dabei.has(n.toLowerCase()));
+  $(ziel).innerHTML = namen.map((n) => `<button data-vorschlag="${esc(n)}">${esc(n)}</button>`).join("");
+  $(ziel).onclick = (e) => {
+    const b = e.target.closest("button");
+    if (b) $(feld).value = b.dataset.vorschlag;
+  };
 }
 
 function prozenteLesen(text) {
@@ -506,12 +553,38 @@ async function offeneAbende(art, ziel, beimKlick) {
   const daten = await api("/api/abende");
   const offen = daten.abende.filter((a) => a.art === art && !a.beendet);
   $(ziel).innerHTML = offen.length === 0
-    ? '<p class="klein">Keine.</p>'
-    : offen.map((a) => `<button class="klein-knopf" data-id="${a.id}">
-        ${esc(a.name || "ohne Name")} · ${esc(a.zeitpunkt.slice(0, 10))}</button>`).join(" ");
-  $(ziel).querySelectorAll("button").forEach((b) => {
+    ? '<div class="reihe leer">Keine offenen Abende.</div>'
+    : offen.map((a) => `<div class="reihe pfeil" data-id="${a.id}">
+        <div class="haupttext"><div class="name">${esc(a.name || "Ohne Name")}</div>
+        <div class="klein">${datumText(a.zeitpunkt)}</div></div></div>`).join("");
+  $(ziel).querySelectorAll("[data-id]").forEach((b) => {
     b.addEventListener("click", () => beimKlick(Number(b.dataset.id)));
   });
+}
+
+// Liste "Wer zahlt wem?" - fuer Cash Game, Turnier und die gemeinsame Abrechnung
+function ausgleichHtml(ausgleich) {
+  const zahlungen = ausgleich.zahlungen;
+  let html = '<h3 class="gruppen-titel">Wer zahlt wem?</h3><div class="liste">';
+  if (zahlungen.length === 0) {
+    html += '<div class="reihe leer">Niemand muss etwas zahlen.</div>';
+  } else {
+    html += zahlungen.map((z) =>
+      `<div class="reihe zahlung"><div class="haupttext"><span>${esc(z.von)}</span>
+         <span class="pfeil-zeichen">zahlt an</span><span>${esc(z.an)}</span></div>
+       <span class="wert">${euro(z.betrag_cent)}</span></div>`).join("");
+  }
+  html += "</div>";
+  if (ausgleich.rest_cent > 0) {
+    html += `<div class="kontrolle fehler">Den Gewinnern fehlen zusammen noch ${euro(ausgleich.rest_cent)}.</div>`;
+  } else if (ausgleich.rest_cent < 0) {
+    html += `<div class="kontrolle fehler">Es bleiben ${euro(-ausgleich.rest_cent)} übrig.</div>`;
+  }
+  return html;
+}
+
+function ergebnisSpan(cent) {
+  return `<span class="wert ${cent >= 0 ? "plus" : "minus"}">${euroVorzeichen(cent)}</span>`;
 }
 
 // ---------------- Turnier-Kasse ----------------
@@ -522,7 +595,6 @@ function turnierId() {
 }
 
 async function ladeTurnier() {
-  ladeSpielerliste();
   const id = turnierId();
   $("turnier-neu").hidden = id !== null;
   $("turnier-detail").hidden = id === null;
@@ -541,61 +613,51 @@ async function ladeTurnier() {
   }
 }
 
-// Tabelle "Wer zahlt wem?" - fuer Cash Game und Turnier
-function ausgleichHtml(ausgleich) {
-  const zahlungen = ausgleich.zahlungen;
-  let html = "<h2>Wer zahlt wem?</h2>";
-  if (zahlungen.length === 0) {
-    html += "<p>Niemand muss etwas zahlen.</p>";
-  } else {
-    html += '<table class="ausgleich"><tbody>' + zahlungen.map((z) =>
-      `<tr><td>${esc(z.von)}</td><td>→</td><td>${esc(z.an)}</td>
-       <td class="zahl"><strong>${euro(z.betrag_cent)}</strong></td></tr>`).join("") +
-      "</tbody></table>";
-  }
-  if (ausgleich.rest_cent > 0) {
-    html += `<p>⚠️ Den Gewinnern fehlen zusammen noch ${euro(ausgleich.rest_cent)}.</p>`;
-  } else if (ausgleich.rest_cent < 0) {
-    html += `<p>⚠️ Es bleiben ${euro(-ausgleich.rest_cent)} übrig.</p>`;
-  }
-  return html;
-}
-
 function zeichneTurnier(u) {
-  // Nach dem Abschliessen: wer zahlt wem?
+  // Nach dem Abschliessen: wer zahlt wem? Anmelden und Aendern geht dann nicht mehr.
   $("tu-ausgleich").hidden = !u.ausgleich;
   $("tu-ausgleich").innerHTML = u.ausgleich ? ausgleichHtml(u.ausgleich) : "";
+  for (const id of ["tu-anmeldung", "tu-auszahlung-form", "tu-abschliessen"]) $(id).hidden = u.beendet;
   $("tu-eintraege").textContent = u.eintraege;
   $("tu-preisgeld").textContent = euro(u.preisgeld_cent);
   $("tu-imspiel").textContent = `${u.im_spiel} / ${u.spieler_gesamt}`;
-  $("tu-preise").textContent =
+  $("tu-preise").innerHTML =
+    (u.beendet ? '<span class="abgeschlossen-marke">Abgeschlossen</span> ' : "") +
     `Buy-in ${euro(u.buyin_cent)} · Rebuy ${euro(u.rebuy_cent)} · Add-on ${euro(u.addon_cent)}` +
-    ` · ${u.rebuys} Rebuys, ${u.addons} Add-ons` + (u.beendet ? " · abgeschlossen" : "");
-  $("tu-auszahlung").querySelector("tbody").innerHTML = u.auszahlung.map((p) =>
-    `<tr><td>${p.platz}.</td><td>${p.prozent} %</td><td class="zahl">${euro(p.betrag_cent)}</td>
-     <td>${esc(p.name || "")}</td></tr>`).join("");
+    ` · ${u.rebuys} Rebuys, ${u.addons} Add-ons`;
+  $("tu-auszahlung").innerHTML = u.auszahlung.map((p) =>
+    `<div class="reihe"><span class="platz">${p.platz}.</span>
+       <div class="haupttext"><div class="name">${esc(p.name || "–")}</div>
+       <div class="klein">${p.prozent} % vom Preisgeld</div></div>
+       <span class="wert">${euro(p.betrag_cent)}</span></div>`).join("");
   $("tu-auszahlung-neu").placeholder = u.auszahlung.map((p) => p.prozent).join("/");
 
+  // Erst alle, die noch spielen, dann die Ausgeschiedenen nach Platz
   const sortiert = [...u.spieler].sort((a, b) => (a.platz ?? 0) - (b.platz ?? 0));
-  $("tu-spieler").querySelector("tbody").innerHTML = sortiert.map((s) => {
+  $("tu-spieler").innerHTML = sortiert.map((s) => {
     const n = esc(s.name);
     let knoepfe;
     if (u.beendet) {
-      knoepfe = `<span class="${s.ausgezahlt_cent - s.eingezahlt_cent >= 0 ? "plus" : "minus"}">
-        ${euroVorzeichen(s.ausgezahlt_cent - s.eingezahlt_cent)}</span>`;
+      knoepfe = ergebnisSpan(s.ausgezahlt_cent - s.eingezahlt_cent);
     } else if (s.platz === null) {
-      knoepfe = `<button class="klein-knopf" data-art="rebuy" data-name="${n}">Rebuy</button>
+      knoepfe = `<span class="knoepfe">
+        <button class="klein-knopf" data-art="rebuy" data-name="${n}">Rebuy</button>
         <button class="klein-knopf" data-art="addon" data-name="${n}">Add-on</button>
-        <button class="klein-knopf gefahr" data-aus="${n}">Raus</button>`;
+        <button class="klein-knopf gefahr" data-aus="${n}">Raus</button></span>`;
     } else if (s.platz === 1) {
-      knoepfe = "🏆 Sieger";
+      knoepfe = '<span class="wert plus">Sieger</span>';
     } else {
-      knoepfe = `<button class="klein-knopf" data-art="rebuy" data-name="${n}">Rebuy</button>
-        <button class="klein-knopf" data-zurueck="${n}">Zurück</button>`;
+      knoepfe = `<span class="knoepfe">
+        <button class="klein-knopf" data-art="rebuy" data-name="${n}">Rebuy</button>
+        <button class="klein-knopf" data-zurueck="${n}">Zurück</button></span>`;
     }
-    return `<tr class="${s.platz ? "raus" : ""}"><td>${s.platz ? s.platz + "." : ""}</td>
-      <td>${n}</td><td class="zahl">${euro(s.eingezahlt_cent)}</td><td>${knoepfe}</td></tr>`;
-  }).join("");
+    return `<div class="reihe ${s.platz ? "raus" : ""}">
+      ${s.platz ? `<span class="platz">${s.platz}.</span>` : ""}
+      <div class="haupttext"><div class="name">${n}</div>
+      <div class="klein">${euro(s.eingezahlt_cent)} eingezahlt</div></div>${knoepfe}</div>`;
+  }).join("") || '<div class="reihe leer">Noch keine Spieler.</div>';
+
+  if (!u.beendet) zeigeVorschlaege("tu-vorschlaege", "tu-name", u.spieler.map((s) => s.name));
 }
 
 $("tu-spieler").addEventListener("click", async (e) => {
@@ -604,8 +666,9 @@ $("tu-spieler").addEventListener("click", async (e) => {
   const id = turnierId();
   if (b.dataset.art) {
     zeichneTurnier(await api(`/api/turnier/${id}/buchen`, "POST", { name: b.dataset.name, art: b.dataset.art }));
+    meldung(`${b.dataset.art === "rebuy" ? "Rebuy" : "Add-on"} für ${b.dataset.name}`, true);
   } else if (b.dataset.aus) {
-    if (!bestaetigt(b, "Wirklich raus?")) return;
+    if (!bestaetigt(b, "Sicher?")) return;
     const name = b.dataset.aus;
     const u = await api(`/api/turnier/${id}/aus`, "POST", { name });
     zeichneTurnier(u);
@@ -628,13 +691,14 @@ $("tn-anlegen").addEventListener("click", async () => {
   ladeTurnier();
 });
 
-$("tu-buyin").addEventListener("click", async () => {
+async function turnierBuyin() {
   const name = $("tu-name").value.trim();
   if (!name) return meldung("Bitte einen Namen eingeben");
   zeichneTurnier(await api(`/api/turnier/${turnierId()}/buchen`, "POST", { name, art: "buyin" }));
   $("tu-name").value = "";
-  ladeSpielerliste();
-});
+}
+$("tu-buyin").addEventListener("click", turnierBuyin);
+$("tu-name").addEventListener("keydown", (e) => { if (e.key === "Enter") turnierBuyin(); });
 
 $("tu-auszahlung-aendern").addEventListener("click", async () => {
   const prozente = prozenteLesen($("tu-auszahlung-neu").value);
@@ -646,6 +710,7 @@ $("tu-abschliessen").addEventListener("click", async () => {
   if (!bestaetigt($("tu-abschliessen"), "Wirklich abschließen?")) return;
   zeichneTurnier(await api(`/api/turnier/${turnierId()}/abschliessen`, "POST"));
   meldung("Turnier abgeschlossen", true);
+  window.scrollTo(0, 0);
 });
 
 $("tu-wechseln").addEventListener("click", () => {
@@ -661,7 +726,6 @@ function cashId() {
 }
 
 async function ladeCash() {
-  ladeSpielerliste();
   const id = cashId();
   $("cash-neu").hidden = id !== null;
   $("cash-detail").hidden = id === null;
@@ -683,50 +747,59 @@ async function ladeCash() {
 const CHIPS = [[10, "10 ct"], [25, "25 ct"], [50, "50 ct"], [100, "1 €"]];
 
 function zeichneCash(u) {
+  for (const id of ["ca-anmeldung", "ca-abschliessen"]) $(id).hidden = u.beendet;
+  $("ca-summe-ein").textContent = euro(u.summe_buyins_cent);
+  $("ca-summe-aus").textContent = euro(u.summe_cashouts_cent);
+  $("ca-anzahl").textContent = u.spieler.length;
+
   $("ca-spieler").innerHTML = u.spieler.map((s, i) => {
     const n = esc(s.name);
     const buyins = s.buyins.map((b) =>
-      `<div class="zeile"><span>${uhrzeit(b.zeitpunkt)}</span><span>${euro(b.betrag_cent)}</span>
-       ${u.beendet ? "" : `<button class="klein-knopf" data-loeschen="${b.id}">✕</button>`}</div>`).join("");
-    const ergebnis = s.ergebnis_cent === null ? "" :
-      `<span class="${s.ergebnis_cent >= 0 ? "plus" : "minus"}">${euroVorzeichen(s.ergebnis_cent)}</span>`;
-    const cashout = u.beendet ? `<p>Cash-out: ${euro(s.cashout_cent)}</p>` : `
-      <div class="zeile">
-        <input class="kurz" id="co-${i}" placeholder="Cash-out €" inputmode="decimal"
+      `<div class="buchung"><span>${uhrzeit(b.zeitpunkt)}</span><span class="betrag">${euro(b.betrag_cent)}</span>
+       ${u.beendet ? "" : `<button data-loeschen="${b.id}" aria-label="Buchung löschen">✕</button>`}</div>`).join("");
+    const ergebnis = s.ergebnis_cent === null ? "" : ergebnisSpan(s.ergebnis_cent);
+    const cashout = u.beendet
+      ? `<div class="summe"><span class="klein">Cash-out</span><span class="wert">${euro(s.cashout_cent)}</span></div>`
+      : `<div class="cashout">
+        <input id="co-${i}" placeholder="Cash-out €" inputmode="decimal"
           value="${s.cashout_cent === null ? "" : (s.cashout_cent / 100).toFixed(2).replace(".", ",")}">
-        <button class="klein-knopf" data-cashout="${n}" data-feld="co-${i}">Cash-out speichern</button>
-        <button class="klein-knopf" data-chips="${i}">Chips zählen</button>
+        <button class="klein-knopf" data-chips="${i}">Chips</button>
+        <button class="klein-knopf haupt" data-cashout="${n}" data-feld="co-${i}">Sichern</button>
       </div>
       <div class="chips" id="chips-${i}" hidden>
         ${CHIPS.map(([wert, text]) =>
           `<label>${text}<input type="number" min="0" inputmode="numeric" data-chipwert="${wert}" data-ziel="${i}"></label>`).join("")}
       </div>`;
     // Rebuy mit einem Tippen (Betrag aus dem Feld oben, Standard 10 €)
-    const rebuy = u.beendet ? "" :
-      `<button class="klein-knopf haupt" data-rebuy="${n}">Rebuy</button>`;
+    const rebuy = u.beendet ? "" : `<button class="klein-knopf" data-rebuy="${n}">Rebuy</button>`;
     return `<div class="kasten">
       <h3><span>${n}</span>${ergebnis}</h3>
       ${buyins}
-      <div class="zeile"><span class="klein">Buy-ins gesamt: ${euro(s.summe_buyins_cent)}
+      <div class="summe"><span class="klein">Buy-ins gesamt: ${euro(s.summe_buyins_cent)}
         (${s.buyins.length}×)</span>${rebuy}</div>
       ${cashout}
     </div>`;
-  }).join("");
+  }).join("") || '<div class="liste"><div class="reihe leer">Noch keine Spieler.</div></div>';
 
   const k = $("ca-kontrolle");
-  let text = `Buy-ins: ${euro(u.summe_buyins_cent)} · Cash-outs: ${euro(u.summe_cashouts_cent)}`;
-  if (u.offen.length > 0) {
-    text += `<br>Cash-out fehlt noch: ${u.offen.map(esc).join(", ")}`;
+  let text;
+  if (u.spieler.length === 0) {
+    text = "";
+  } else if (u.offen.length > 0) {
+    text = `Cash-out fehlt noch: ${u.offen.map(esc).join(", ")}`;
   } else if (u.differenz_cent !== 0) {
-    text += `<br>⚠️ Differenz: ${euroVorzeichen(u.differenz_cent)} – ` +
+    text = `Differenz ${euroVorzeichen(u.differenz_cent)} – ` +
       (u.differenz_cent > 0 ? "es wurde mehr ausgezahlt als eingezahlt." : "es fehlt Geld bei den Cash-outs.");
   } else {
-    text += "<br>✓ Kontrollrechnung stimmt.";
+    text = (u.beendet ? "Abgeschlossen · " : "") + "Die Kontrollrechnung stimmt.";
   }
-  // Wer zahlt wem? (erst wenn alle einen Cash-out haben)
-  if (u.ausgleich) text += ausgleichHtml(u.ausgleich);
-  k.innerHTML = text;
+  k.textContent = text;
+  k.hidden = text === "";
   k.className = "kontrolle " + (u.stimmt ? "ok" : u.offen.length ? "" : "fehler");
+  // Wer zahlt wem? (erst wenn alle einen Cash-out haben)
+  $("ca-ausgleich").innerHTML = u.ausgleich ? ausgleichHtml(u.ausgleich) : "";
+
+  if (!u.beendet) zeigeVorschlaege("ca-vorschlaege", "ca-name", u.spieler.map((s) => s.name));
 }
 
 $("ca-spieler").addEventListener("click", async (e) => {
@@ -734,7 +807,7 @@ $("ca-spieler").addEventListener("click", async (e) => {
   if (!b) return;
   const id = cashId();
   if (b.dataset.loeschen) {
-    if (!bestaetigt(b, "Löschen?")) return;
+    if (!bestaetigt(b, "Weg?")) return;
     await api("/api/buchung/" + b.dataset.loeschen, "DELETE");
     zeichneCash(await api("/api/cash/" + id));
   } else if (b.dataset.rebuy) {
@@ -745,6 +818,7 @@ $("ca-spieler").addEventListener("click", async (e) => {
   } else if (b.dataset.cashout) {
     const betrag = $(b.dataset.feld).value;
     zeichneCash(await api(`/api/cash/${id}/cashout`, "POST", { name: b.dataset.cashout, betrag }));
+    meldung(`Cash-out für ${b.dataset.cashout} gespeichert`, true);
   } else if (b.dataset.chips) {
     const el = $("chips-" + b.dataset.chips);
     el.hidden = !el.hidden;
@@ -770,13 +844,14 @@ $("cn-anlegen").addEventListener("click", async () => {
   ladeCash();
 });
 
-$("ca-buyin").addEventListener("click", async () => {
+async function cashBuyin() {
   const name = $("ca-name").value.trim();
   if (!name) return meldung("Bitte einen Namen eingeben");
   zeichneCash(await api(`/api/cash/${cashId()}/buyin`, "POST", { name, betrag: $("ca-betrag").value }));
   $("ca-name").value = "";
-  ladeSpielerliste();
-});
+}
+$("ca-buyin").addEventListener("click", cashBuyin);
+$("ca-name").addEventListener("keydown", (e) => { if (e.key === "Enter") cashBuyin(); });
 
 $("ca-abschliessen").addEventListener("click", async () => {
   const knopf = $("ca-abschliessen");
@@ -804,59 +879,90 @@ $("ca-wechseln").addEventListener("click", () => {
 
 // ---------------- Bilanz ----------------
 
-async function ladeBilanz() {
-  ladeGemeinsam();
-  const daten = await api("/api/bilanz?art=" + $("b-art").value);
-  $("b-tabelle").querySelector("tbody").innerHTML = daten.bilanz.map((e) =>
-    `<tr><td>${esc(e.name)}</td><td class="zahl">${e.abende}</td>
-     <td class="zahl">${euro(e.eingezahlt_cent)}</td><td class="zahl">${euro(e.ausgezahlt_cent)}</td>
-     <td class="zahl ${e.saldo_cent >= 0 ? "plus" : "minus"}">${euroVorzeichen(e.saldo_cent)}</td></tr>`).join("") ||
-    '<tr><td colspan="5" class="klein">Noch keine abgeschlossenen Abende.</td></tr>';
+let bilanzAnsicht = "";     // "" = Abrechnen, "rangliste" = Rangliste
+let bilanzFilter = "";      // "" = alle, "turnier", "cash"
+
+function ladeBilanz() {
+  $("b-ansicht-abrechnen").hidden = bilanzAnsicht !== "";
+  $("b-ansicht-rangliste").hidden = bilanzAnsicht !== "rangliste";
+  return bilanzAnsicht === "" ? ladeGemeinsam() : ladeRangliste();
 }
-$("b-art").addEventListener("change", ladeBilanz);
+
+async function ladeRangliste() {
+  const daten = await api("/api/bilanz?art=" + bilanzFilter);
+  $("b-tabelle").innerHTML = daten.bilanz.map((e, i) =>
+    `<div class="reihe"><span class="platz">${i + 1}.</span>
+       <div class="haupttext"><div class="name">${esc(e.name)}</div>
+       <div class="klein">${e.abende} ${e.abende === 1 ? "Abend" : "Abende"} · ein ${euro(e.eingezahlt_cent)}
+         · aus ${euro(e.ausgezahlt_cent)}</div></div>
+       ${ergebnisSpan(e.saldo_cent)}</div>`).join("") ||
+    '<div class="reihe leer">Noch keine abgeschlossenen Abende.</div>';
+}
+
+$("b-art").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  bilanzAnsicht = b.dataset.bArt;
+  segmentWaehlen($("b-art"), b);
+  ladeBilanz();
+});
+$("b-filter").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  bilanzFilter = b.dataset.bFilter;
+  segmentWaehlen($("b-filter"), b);
+  ladeRangliste();
+});
 
 // ---------------- Gemeinsam abrechnen (Turnier + Cash) ----------------
 
 let gemeinsamGewaehlt = null;   // Set der angehakten Abend-IDs (null = noch nichts gewaehlt)
 
 function abendTitel(a) {
-  const art = a.art === "turnier" ? "Turnier" : "Cash";
-  const datum = a.zeitpunkt.slice(8, 10) + "." + a.zeitpunkt.slice(5, 7) + ".";
-  return `${art} ${datum}${a.name ? " " + a.name : ""}`;
+  const art = a.art === "turnier" ? "Turnier" : "Cash Game";
+  return a.name ? `${art} „${a.name}“` : art;
 }
 
 async function ladeGemeinsam() {
   const abende = (await api("/api/abende")).abende.filter((a) => a.beendet);
   if (abende.length === 0) {
-    $("g-abende").innerHTML = '<p class="klein">Noch keine abgeschlossenen Abende.</p>';
+    $("g-abende").innerHTML = '<div class="reihe leer">Noch keine abgeschlossenen Abende.</div>';
     $("g-ergebnis").innerHTML = "";
     return;
   }
-  if (gemeinsamGewaehlt === null) {
+  // Abende, die inzwischen geloescht wurden, nicht mehr mitrechnen
+  const vorhanden = new Set(abende.map((a) => a.id));
+  if (gemeinsamGewaehlt !== null) {
+    gemeinsamGewaehlt = new Set([...gemeinsamGewaehlt].filter((id) => vorhanden.has(id)));
+  }
+  if (gemeinsamGewaehlt === null || gemeinsamGewaehlt.size === 0) {
     // Vorschlag: alle Abende vom Datum des neuesten abgeschlossenen Abends
     const tag = abende[0].zeitpunkt.slice(0, 10);
     gemeinsamGewaehlt = new Set(abende.filter((a) => a.zeitpunkt.startsWith(tag)).map((a) => a.id));
   }
   $("g-abende").innerHTML = abende.slice(0, 20).map((a) =>
-    `<label class="schalter"><input type="checkbox" data-gemeinsam="${a.id}"
-      ${gemeinsamGewaehlt.has(a.id) ? "checked" : ""}> ${esc(abendTitel(a))}</label>`).join("");
+    `<label class="reihe haken"><div class="haupttext"><div class="name">${esc(abendTitel(a))}</div>
+       <div class="klein">${datumText(a.zeitpunkt)}</div></div>
+       <input type="checkbox" data-gemeinsam="${a.id}" ${gemeinsamGewaehlt.has(a.id) ? "checked" : ""}>
+       <span class="kreis">✓</span></label>`).join("");
   rechneGemeinsam();
 }
 
 async function rechneGemeinsam() {
   if (gemeinsamGewaehlt.size === 0) {
-    $("g-ergebnis").innerHTML = '<p class="klein">Bitte mindestens einen Abend anhaken.</p>';
+    $("g-ergebnis").innerHTML = '<p class="klein fuss">Bitte mindestens einen Abend anhaken.</p>';
     return;
   }
   const g = await api("/api/ausgleich", "POST", { abende: [...gemeinsamGewaehlt] });
-  const titel = Object.fromEntries(g.abende.map((a) => [a.id, abendTitel(a)]));
+  const titel = Object.fromEntries(g.abende.map((a) => [a.id, a.art === "turnier" ? "Turnier" : "Cash"]));
   const zeilen = g.spieler.map((s) => {
     const teile = Object.entries(s.pro_abend).map(([id, cent]) =>
       `${esc(titel[id])} ${euroVorzeichen(cent)}`).join(" · ");
-    return `<tr><td>${esc(s.name)}<br><span class="klein">${teile}</span></td>
-      <td class="zahl ${s.gesamt_cent >= 0 ? "plus" : "minus"}">${euroVorzeichen(s.gesamt_cent)}</td></tr>`;
+    return `<div class="reihe"><div class="haupttext"><div class="name">${esc(s.name)}</div>
+      <div class="klein">${teile}</div></div>${ergebnisSpan(s.gesamt_cent)}</div>`;
   }).join("");
-  $("g-ergebnis").innerHTML = `<table><tbody>${zeilen}</tbody></table>` + ausgleichHtml(g.ausgleich);
+  $("g-ergebnis").innerHTML = ausgleichHtml(g.ausgleich) +
+    `<h3 class="gruppen-titel">Ergebnis pro Spieler</h3><div class="liste">${zeilen}</div>`;
 }
 
 $("g-abende").addEventListener("change", (e) => {
@@ -867,31 +973,39 @@ $("g-abende").addEventListener("change", (e) => {
   rechneGemeinsam();
 });
 
-// ---------------- Daten: Sicherung und Aufraeumen ----------------
+// ---------------- Einstellungen: Geraet, Sicherung, Aufraeumen ----------------
+
+function einstellungenZeigen(offen) {
+  $("einstellungen").hidden = !offen;
+  $("schleier").hidden = !offen;
+  document.body.classList.toggle("blatt-offen", offen);
+  if (offen) ladeDaten();
+  else zeigeTab(speicher("tab") || "timer");   // Listen neu laden, falls etwas geloescht wurde
+}
+$("einstellungen-auf").addEventListener("click", () => einstellungenZeigen(true));
+$("einstellungen-zu").addEventListener("click", () => einstellungenZeigen(false));
+$("schleier").addEventListener("click", () => einstellungenZeigen(false));
 
 async function ladeDaten() {
   zeichneDaten(await api("/api/wartung"));
 }
 
 function zeichneDaten(w) {
-  $("d-sicherungen").innerHTML = w.sicherungen.length
-    ? `${w.sicherungen.length} Sicherung(en), neueste: ${esc(w.sicherungen[0].name)}`
+  $("d-sicherungen").textContent = w.sicherungen.length
+    ? `${w.sicherungen.length} Sicherung(en) vorhanden.`
     : "Noch keine Sicherung.";
-  $("d-spieler").querySelector("tbody").innerHTML = w.spieler.map((s) =>
-    `<tr><td>${esc(s.name)}</td><td class="zahl">${s.haende} Hände</td>
-     <td class="zahl">${s.abende} Abende</td>
-     <td><button class="klein-knopf gefahr" data-spieler-weg="${esc(s.name)}">Löschen</button></td></tr>
-     <tr hidden data-vorschau="${esc(s.name)}"><td colspan="4" class="klein"></td></tr>`
-  ).join("") || '<tr><td class="klein">Keine Spieler.</td></tr>';
-  $("d-abende").querySelector("tbody").innerHTML = w.abende.map((a) =>
-    `<tr><td>${a.art === "turnier" ? "Turnier" : "Cash"}</td><td>${esc(a.name || "–")}</td>
-     <td>${esc(a.zeitpunkt.slice(0, 10))}${a.beendet ? "" : " (offen)"}</td>
-     <td><button class="klein-knopf gefahr" data-abend-weg="${a.id}">Löschen</button></td></tr>`
-  ).join("") || '<tr><td class="klein">Keine Abende.</td></tr>';
-  $("d-abgebrochen").innerHTML = w.abgebrochene > 0
-    ? `${w.abgebrochene} abgebrochene Hand/Hände (zählen nicht in der Statistik)
-       <button class="klein-knopf gefahr" id="d-abgebrochen-weg">Wegräumen</button>`
-    : "Keine abgebrochenen Hände.";
+  $("d-abende").innerHTML = w.abende.map((a) =>
+    `<div class="reihe"><div class="haupttext">
+       <div class="name">${a.art === "turnier" ? "Turnier" : "Cash Game"}${a.name ? " „" + esc(a.name) + "“" : ""}</div>
+       <div class="klein">${datumText(a.zeitpunkt)}${a.beendet ? "" : " · offen"}</div></div>
+     <button class="klein-knopf gefahr" data-abend-weg="${a.id}">Löschen</button></div>`
+  ).join("") || '<div class="reihe leer">Keine Abende.</div>';
+  $("d-spieler").innerHTML = w.spieler.map((s) =>
+    `<div class="reihe"><div class="haupttext"><div class="name">${esc(s.name)}</div>
+       <div class="klein" data-vorschau="${esc(s.name)}">${s.abende} ${s.abende === 1 ? "Abend" : "Abende"}${
+         s.haende ? ` · ${s.haende} Hände` : ""}</div></div>
+     <button class="klein-knopf gefahr" data-spieler-weg="${esc(s.name)}">Löschen</button></div>`
+  ).join("") || '<div class="reihe leer">Keine Spieler.</div>';
 }
 
 // Ganze Datenbank als Datei sichern (iPhone: Teilen-Menue -> "In Dateien sichern")
@@ -922,7 +1036,7 @@ $("d-sichern").addEventListener("click", async () => {
   ladeDaten();
 });
 
-$("tab-daten").addEventListener("click", async (e) => {
+$("d-bereich").addEventListener("click", async (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.dataset.spielerWeg) {
@@ -930,33 +1044,27 @@ $("tab-daten").addEventListener("click", async (e) => {
     if (b.dataset.sicher !== "1") {
       // Erstes Tippen: anzeigen, was alles verschwinden wuerde
       const v = await api("/api/wartung/spieler/" + encodeURIComponent(name));
-      const zeile = document.querySelector(`tr[data-vorschau="${CSS.escape(name)}"]`);
-      zeile.hidden = false;
+      const zeile = document.querySelector(`[data-vorschau="${CSS.escape(name)}"]`);
       if (v.abende.length) {
-        zeile.firstElementChild.textContent = `${name} steht noch in ${v.abende.length} Abend/Abenden ` +
-          "(Turnier/Cash) – bitte zuerst diese(n) Abend unten löschen.";
+        zeile.textContent = `Steht noch in ${v.abende.length} Abend/Abenden – bitte zuerst oben löschen.`;
+        zeile.classList.add("minus");
         return;
       }
-      zeile.firstElementChild.textContent = `Löscht ${v.haende} Hand/Hände` +
-        (v.mitspieler.length ? ` (auch für ${v.mitspieler.join(", ")})` : "") + ".";
+      if (v.haende) {
+        zeile.textContent = `Löscht ${v.haende} Hand/Hände` +
+          (v.mitspieler.length ? ` (auch für ${v.mitspieler.join(", ")})` : "") + ".";
+      }
     }
-    if (!bestaetigt(b, "Wirklich löschen?")) return;
+    if (!bestaetigt(b, "Sicher?")) return;
     const antwort = await api("/api/wartung/spieler/" + encodeURIComponent(name), "DELETE");
     zeichneDaten(antwort.wartung);
-    ladeSpielerliste();
-    return meldung(`${name} gelöscht (${antwort.geloescht_haende} Hände)`, true);
+    return meldung(`${name} gelöscht`, true);
   }
   if (b.dataset.abendWeg) {
-    if (!bestaetigt(b, "Wirklich löschen?")) return;
+    if (!bestaetigt(b, "Sicher?")) return;
     const antwort = await api("/api/wartung/abend/" + b.dataset.abendWeg, "DELETE");
     zeichneDaten(antwort.wartung);
     return meldung("Abend gelöscht", true);
-  }
-  if (b.id === "d-abgebrochen-weg") {
-    if (!bestaetigt(b, "Wirklich wegräumen?")) return;
-    const antwort = await api("/api/wartung/abgebrochene", "DELETE");
-    zeichneDaten(antwort.wartung);
-    return meldung(`${antwort.geloescht_haende} abgebrochene Hände entfernt`, true);
   }
 });
 
@@ -991,3 +1099,4 @@ entwicklungBeobachten();
 ladeVorlagenListe();
 holeStatus();
 zeigeTab(speicher("tab") || "timer");
+zeigeTimerAnsicht(speicher("timer-ansicht") || "timer");
