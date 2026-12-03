@@ -16,6 +16,9 @@
 </head>
 <body class="nur-anzeige">
 
+<!-- iPhone-Version: Startbildschirm, waehrend Python im Browser laedt (offline.js) -->
+<div id="offline-start" hidden><div class="text"></div><button onclick="location.reload()">Neu laden</button></div>
+
 <header>
   <button id="aktivieren" class="haupt">🔊 Ton &amp; Bildschirm an</button>
   <button id="ton-testen">Ton testen</button>
@@ -311,6 +314,9 @@
     <p class="klein">Beim Start des Servers und vor jedem Löschen wird automatisch gesichert
       (die letzten 30 bleiben, im Ordner „sicherungen“ neben der Datenbank).</p>
     <button id="d-sichern">Jetzt sichern</button>
+    <button id="d-export">Sicherung exportieren</button>
+    <p class="klein">„Exportieren“ speichert die ganze Datenbank als Datei (iPhone: „In Dateien sichern“,
+      z. B. in iCloud). Auf dem iPhone liegen die Daten sonst nur in dieser App.</p>
     <div id="d-sicherungen" class="klein"></div>
 
     <h2>Spieler</h2>
@@ -331,7 +337,9 @@
 <!-- Statistik eines Spielers (ueber allem) -->
 <div id="statistik-blatt" class="blatt" hidden></div>
 
-<!-- app.js zuerst: live.js benutzt dessen Hilfsfunktionen ($, api, euro, ...) -->
+<!-- offline.js zuerst (iPhone-Version, serverFetch), dann app.js: live.js benutzt dessen
+     Hilfsfunktionen ($, api, euro, ...) -->
+<script src="offline.js"></script>
 <script src="app.js"></script>
 <script src="live.js"></script>
 <script src="analyse.js"></script>

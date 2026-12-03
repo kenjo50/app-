@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 
 from fastapi import Body, FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from poker import clock as clockmodul
@@ -48,11 +48,13 @@ START_ZEIT = time.time()  # aendert sich bei jedem (Neu-)Start des Servers
 MAX_ANSAGEN = 200  # so viele Ansagen merkt sich der Server
 
 
-def erstelle_app(datenbank_pfad, uhr=time.time, entwicklung=False):
+def erstelle_app(datenbank_pfad, uhr=time.time, entwicklung=False, statische_dateien=True):
     """Baut die App. `uhr` liefert die aktuelle Zeit (in Tests austauschbar).
 
     entwicklung: zusaetzlicher Endpunkt /api/entwicklung/stand, ueber den die
     Web-App merkt, dass sich Dateien geaendert haben, und sich neu laedt.
+    statische_dateien: False fuer die iPhone-Version (offline_bruecke.py) - dort
+    liefert GitHub Pages die Web-Dateien, die App beantwortet nur /api/...
     """
     app = FastAPI(title="Poker-Heimrunde")
     sperre = threading.Lock()  # Anfragen kommen gleichzeitig, der Zustand nur einmal
@@ -607,6 +609,15 @@ def erstelle_app(datenbank_pfad, uhr=time.time, entwicklung=False):
         kopie = wartung.sicherung_anlegen(datenbank_pfad)
         return {"name": None if kopie is None else kopie.name}
 
+    @app.get("/api/wartung/export")
+    def wartung_export():
+        """Die ganze Datenbank als Datei (Sicherung, z. B. in iCloud speichern)."""
+        with sperre:
+            inhalt = wartung.datenbank_als_bytes(datenbank_pfad)
+        name = f"{Path(datenbank_pfad).stem}_{time.strftime('%Y-%m-%d')}.db"
+        return Response(content=inhalt, media_type="application/octet-stream",
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
     @app.get("/api/wartung/spieler/{name}")
     def wartung_spieler_vorschau(name: str):
         return mit_db(wartung.spieler_loeschvorschau, name)
@@ -649,7 +660,8 @@ def erstelle_app(datenbank_pfad, uhr=time.time, entwicklung=False):
             return {"start": START_ZEIT, "web": letzte_aenderung}
 
     # Die Web-App selbst (index.html, app.js, ...) - muss als Letztes kommen
-    app.mount("/", StaticFiles(directory=WEB_ORDNER, html=True), name="web")
+    if statische_dateien:
+        app.mount("/", StaticFiles(directory=WEB_ORDNER, html=True), name="web")
     return app
 
 

@@ -78,7 +78,7 @@ async function api(pfad, methode = "GET", daten = undefined) {
     optionen.headers["Content-Type"] = "application/json";
     optionen.body = JSON.stringify(daten);
   }
-  const antwort = await fetch(pfad, optionen);
+  const antwort = await serverFetch(pfad, optionen);   // serverFetch: siehe offline.js
   const inhalt = await antwort.json().catch(() => ({}));
   if (!antwort.ok) {
     const text = typeof inhalt.detail === "string" ? inhalt.detail : "Fehler " + antwort.status;
@@ -274,7 +274,7 @@ async function holeStatus() {
   if (abfrageLaeuft) return;
   abfrageLaeuft = true;
   try {
-    const antwort = await fetch("/api/status?nach_id=" + (letzteId ?? 0));
+    const antwort = await serverFetch("/api/status?nach_id=" + (letzteId ?? 0));
     const daten = await antwort.json();
     versatz = daten.jetzt - Date.now() / 1000;
     if (letzteId === null) {
@@ -894,6 +894,28 @@ function zeichneDaten(w) {
     : "Keine abgebrochenen Hände.";
 }
 
+// Ganze Datenbank als Datei sichern (iPhone: Teilen-Menue -> "In Dateien sichern")
+$("d-export").addEventListener("click", async () => {
+  const antwort = await serverFetch("/api/wartung/export");
+  if (!antwort.ok) return meldung("Export fehlgeschlagen");
+  const name = (antwort.headers.get("Content-Disposition") || "").match(/filename="(.+)"/)?.[1]
+    || "heimrunde.db";
+  const datei = new File([await antwort.blob()], name, { type: "application/octet-stream" });
+  if (navigator.canShare && navigator.canShare({ files: [datei] })) {
+    try {
+      await navigator.share({ files: [datei], title: name });
+      return;
+    } catch (e) {
+      if (e.name === "AbortError") return;   // im Teilen-Menue abgebrochen
+    }
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(datei);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+});
+
 $("d-sichern").addEventListener("click", async () => {
   const antwort = await api("/api/wartung/sicherung", "POST");
   meldung(antwort.name ? "Gesichert: " + antwort.name : "Noch keine Datenbank-Datei", true);
@@ -943,6 +965,7 @@ $("tab-daten").addEventListener("click", async (e) => {
 // Dateien geaendert haben (oder der Server neu gestartet ist), und laedt sich neu.
 
 async function entwicklungBeobachten() {
+  if (OFFLINE) return;                // iPhone-Version: kein Entwicklungsserver
   let erster;
   try {
     const antwort = await fetch("/api/entwicklung/stand");
