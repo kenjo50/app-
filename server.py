@@ -31,7 +31,8 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from poker import clock as clockmodul
-from poker import kasse, turnier
+from poker import abrechnung, kasse, sitzplatz, turnier
+from poker import statistik as statistikmodul
 from poker import analyse as analysemodul
 from poker import berater
 from poker import handanalyse
@@ -244,7 +245,32 @@ def erstelle_app(datenbank_pfad, uhr=time.time, entwicklung=False, statische_dat
     @app.post("/api/ausgleich")
     def ausgleich(daten: dict = Body(...)):
         """Mehrere abgeschlossene Abende (Turnier + Cash) zusammen abrechnen."""
-        return mit_db(kasse.gemeinsamer_ausgleich, [int(i) for i in daten.get("abende") or []])
+        return mit_db(abrechnung.abrechnung, [int(i) for i in daten.get("abende") or []])
+
+    @app.post("/api/ausgleich/bezahlt")
+    def ausgleich_bezahlt(daten: dict = Body(...)):
+        """Eine Zahlung der Abrechnung als bezahlt/offen markieren."""
+        return mit_db(abrechnung.setze_bezahlt, [int(i) for i in daten.get("abende") or []],
+                      str(daten.get("von", "")), str(daten.get("an", "")),
+                      int(daten.get("betrag_cent", 0)), bool(daten.get("bezahlt")))
+
+    @app.post("/api/paypal")
+    def paypal(daten: dict = Body(...)):
+        """PayPal.me-Namen eines Spielers hinterlegen (leer = loeschen)."""
+        return {"paypal": mit_db(abrechnung.setze_paypal, str(daten.get("name", "")),
+                                 daten.get("paypal"))}
+
+    @app.get("/api/statistik")
+    def statistik():
+        return mit_db(statistikmodul.abend_statistik)
+
+    @app.get("/api/sitzplaetze/{abend_id}")
+    def sitzplaetze(abend_id: int):
+        return {"auslosung": mit_db(sitzplatz.lade_plaetze, abend_id)}
+
+    @app.post("/api/sitzplaetze/{abend_id}")
+    def sitzplaetze_auslosen(abend_id: int):
+        return {"auslosung": mit_db(sitzplatz.auslosen, abend_id)}
 
     @app.get("/api/bilanz")
     def bilanz(art: str = ""):

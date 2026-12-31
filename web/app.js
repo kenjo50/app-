@@ -233,8 +233,9 @@ $("steuergeraet").addEventListener("change", () => {
 
 // ---------------- Reiter (Leiste unten) ----------------
 
-const TABS = ["timer", "turnier", "cash", "bilanz", "analyse"];
-const TITEL = { timer: "Timer", turnier: "Turnier", cash: "Cash Game", bilanz: "Bilanz", analyse: "Analyse" };
+const TABS = ["timer", "turnier", "cash", "bilanz", "statistik", "analyse"];
+const TITEL = { timer: "Timer", turnier: "Turnier", cash: "Cash Game", bilanz: "Bilanz",
+  statistik: "Statistik", analyse: "Analyse" };
 
 function zeigeTab(name) {
   if (!TABS.includes(name)) name = "timer";
@@ -251,8 +252,8 @@ function zeigeTab(name) {
   if (name === "turnier") ladeTurnier();
   if (name === "cash") ladeCash();
   if (name === "bilanz") ladeBilanz();
-  // zeichneTischrechner kommt aus tischrechner.js, das erst nach app.js geladen wird
-  if (name === "analyse" && typeof zeichneTischrechner === "function") zeichneTischrechner();
+  if (name === "statistik") ladeStatistik();           // statistik.js
+  if (name === "analyse") zeichneTischrechner();       // tischrechner.js
 }
 
 document.querySelectorAll(".tableiste button").forEach((b) => {
@@ -606,7 +607,9 @@ async function ladeTurnier() {
     return;
   }
   try {
-    zeichneTurnier(await api("/api/turnier/" + id));
+    const u = await api("/api/turnier/" + id);
+    zeichneTurnier(u);
+    ladeSitzplaetze("tu", id, u.beendet);              // sitzplatz.js
   } catch (e) {
     speicher("turnier_id", null);
     ladeTurnier();
@@ -737,7 +740,9 @@ async function ladeCash() {
     return;
   }
   try {
-    zeichneCash(await api("/api/cash/" + id));
+    const u = await api("/api/cash/" + id);
+    zeichneCash(u);
+    ladeSitzplaetze("ca", id, u.beendet);              // sitzplatz.js
   } catch (e) {
     speicher("cash_id", null);
     ladeCash();
@@ -962,16 +967,8 @@ async function rechneGemeinsam() {
     $("g-ergebnis").innerHTML = '<p class="klein fuss">Bitte mindestens einen Abend anhaken.</p>';
     return;
   }
-  const g = await api("/api/ausgleich", "POST", { abende: [...gemeinsamGewaehlt] });
-  const titel = Object.fromEntries(g.abende.map((a) => [a.id, a.art === "turnier" ? "Turnier" : "Cash"]));
-  const zeilen = g.spieler.map((s) => {
-    const teile = Object.entries(s.pro_abend).map(([id, cent]) =>
-      `${esc(titel[id])} ${euroVorzeichen(cent)}`).join(" · ");
-    return `<div class="reihe"><div class="haupttext"><div class="name">${esc(s.name)}</div>
-      <div class="klein">${teile}</div></div>${ergebnisSpan(s.gesamt_cent)}</div>`;
-  }).join("");
-  $("g-ergebnis").innerHTML = ausgleichHtml(g.ausgleich) +
-    `<h3 class="gruppen-titel">Ergebnis pro Spieler</h3><div class="liste">${zeilen}</div>`;
+  // Darstellung mit Bezahlt-Status, PayPal und Teilen: abrechnung.js
+  zeichneAbrechnung(await api("/api/ausgleich", "POST", { abende: [...gemeinsamGewaehlt] }));
 }
 
 $("g-abende").addEventListener("change", (e) => {
@@ -1104,8 +1101,11 @@ async function entwicklungBeobachten() {
 entwicklungBeobachten();
 
 // ---------------- Start ----------------
+// Wird am Ende von index.html aufgerufen, wenn alle Dateien geladen sind.
 
-ladeVorlagenListe();
-holeStatus();
-zeigeTab(speicher("tab") || "timer");
-zeigeTimerAnsicht(speicher("timer-ansicht") || "timer");
+function starteApp() {
+  ladeVorlagenListe();
+  holeStatus();
+  zeigeTab(speicher("tab") || "timer");
+  zeigeTimerAnsicht(speicher("timer-ansicht") || "timer");
+}

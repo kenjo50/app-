@@ -28,10 +28,10 @@ const PYPI_PAKETE = [
 // (tests/test_offline.py prueft, dass die Liste vollstaendig ist.)
 const PYTHON_DATEIEN = [
   "server.py", "offline_bruecke.py",
-  "poker/__init__.py", "poker/analyse.py", "poker/berater.py", "poker/bereiche.py",
+  "poker/__init__.py", "poker/abrechnung.py", "poker/analyse.py", "poker/berater.py", "poker/bereiche.py",
   "poker/bewertung.py", "poker/bots.py", "poker/clock.py", "poker/deck.py", "poker/equity.py",
   "poker/handanalyse.py", "poker/kasse.py", "poker/ki.py", "poker/lerntisch.py", "poker/live.py",
-  "poker/messung.py", "poker/profile.py", "poker/simulation.py", "poker/tisch.py",
+  "poker/messung.py", "poker/profile.py", "poker/simulation.py", "poker/sitzplatz.py", "poker/statistik.py", "poker/tisch.py",
   "poker/turnier.py", "poker/typen.py", "poker/wartung.py",
 ];
 

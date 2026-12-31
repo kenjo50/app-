@@ -113,6 +113,14 @@ CREATE TABLE IF NOT EXISTS buchungen (
     betrag_cent  INTEGER NOT NULL,
     zeitpunkt    TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS sitzplaetze (
+    abend_id  INTEGER PRIMARY KEY,
+    daten     TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS zahlungsstatus (
+    schluessel  TEXT PRIMARY KEY,
+    bezahlt_am  TEXT NOT NULL
+);
 """
 
 
@@ -127,6 +135,8 @@ NEUE_SPALTEN = [
     ("haende", "abgeschlossen", "INTEGER NOT NULL DEFAULT 0",
      "UPDATE haende SET abgeschlossen = 1 WHERE id IN "
      "(SELECT hand_id FROM teilnehmer WHERE gewonnen IS NOT NULL)"),
+    # PayPal.me-Name fuer "Teilen und Bezahlen" (poker/abrechnung.py)
+    ("spieler", "paypal", "TEXT", None),
 ]
 
 

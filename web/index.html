@@ -197,6 +197,11 @@
       <h3 class="gruppen-titel">Spieler</h3>
       <div id="tu-spieler" class="liste"></div>
 
+      <div id="tu-sitz-bereich">
+        <h3 class="gruppen-titel">Sitzplätze</h3>
+        <div id="tu-sitzplaetze"></div>
+      </div>
+
       <h3 class="gruppen-titel">Auszahlung</h3>
       <div id="tu-auszahlung" class="liste"></div>
       <div class="liste" id="tu-auszahlung-form">
@@ -245,6 +250,10 @@
       <h3 class="gruppen-titel">Spieler</h3>
       <div id="ca-spieler"></div>
       <div id="ca-kontrolle" class="kontrolle"></div>
+      <div id="ca-sitz-bereich">
+        <h3 class="gruppen-titel">Sitzplätze</h3>
+        <div id="ca-sitzplaetze"></div>
+      </div>
       <div id="ca-ausgleich"></div>
       <button id="ca-abschliessen" class="haupt gross">Cash Game abschließen</button>
     </div>
@@ -278,6 +287,11 @@
     </div>
   </section>
 
+  <!-- ============ Statistik: Verlauf pro Abend und Erfolge ============ -->
+  <section id="tab-statistik" hidden>
+    <div id="st-inhalt"></div>
+  </section>
+
   <!-- ============ Analyse: Odds-Tisch ============ -->
   <section id="tab-analyse" hidden>
     <p class="klein fuss oben">Platz antippen = Spieler ist dabei, dann seine Karten wählen (ohne Karten
@@ -307,6 +321,9 @@
   <button data-tab="bilanz">
     <svg viewBox="0 0 24 24"><path d="M4 8.500h14m-3.5-3.500l3.5 3.5-3.5 3.500M20 15.500H6m3.5-3.500L6 15.5 9.5 19"/></svg>
     <span>Bilanz</span></button>
+  <button data-tab="statistik">
+    <svg viewBox="0 0 24 24"><path d="M4 5v14h16M7.5 15l3.5-4 3 2.5 4.5-6"/></svg>
+    <span>Statistik</span></button>
   <button data-tab="analyse">
     <svg viewBox="0 0 24 24"><rect x="4" y="5" width="9.5" height="13.5" rx="2" transform="rotate(-8 8.75 11.75)"/><path d="M14.5 6.200l3.3.900a2 2 0 0 1 1.4 2.450l-2.3 8.600a2 2 0 0 1-2.450 1.400l-.9-.24"/></svg>
     <span>Analyse</span></button>
@@ -352,10 +369,15 @@
   </div>
 </div>
 
-<!-- offline.js zuerst (iPhone-Version, serverFetch), dann app.js: tischrechner.js benutzt
+<!-- offline.js zuerst (iPhone-Version, serverFetch), dann app.js: die Dateien danach benutzen
      dessen Hilfsfunktionen ($, api, esc, ...) -->
 <script src="offline.js"></script>
 <script src="app.js"></script>
+<script src="sitzplatz.js"></script>
+<script src="abrechnung.js"></script>
+<script src="statistik.js"></script>
 <script src="tischrechner.js"></script>
+<!-- Erst wenn alle Dateien geladen sind, den zuletzt offenen Reiter zeigen -->
+<script>starteApp();</script>
 </body>
 </html>

@@ -43,12 +43,14 @@ und schlaegt sie einen Zufalls-Bot? Messung in bb/100 ueber viele Haende.
   z. B. "As Kh" (`lies_karten` in `poker/deck.py`).
 
 ## Web-App: Aufbau und Design (iOS-Stil, verbindlich)
-- Die Web-App zeigt nur noch: Timer (mit Clock und Blindstruktur), Turnier, Cash Game, Bilanz,
-  Analyse (Odds-Tisch). Live-Hand, Lerntisch, KI-Berater und Spieler-Analyse haben keine
+- Die Web-App zeigt: Timer (mit Clock und Blindstruktur), Turnier, Cash Game, Bilanz,
+  Statistik, Analyse (Odds-Tisch). Live-Hand, Lerntisch, KI-Berater und Spieler-Analyse haben keine
   Oberflaeche mehr; der Python-Kern und die Endpunkte dafuer bleiben (CLI, Tests).
-- Dateien: `web/index.html`, `web/style.css`, `web/app.js`, `web/tischrechner.js` (nach `app.js`
-  geladen, bringt seine Karten-Hilfen selbst mit), `web/offline.js`, `web/sw.js`.
-- Aufbau wie eine iPhone-App: grosser Titel oben (`#titel`), Leiste unten (`.tableiste`, 5 Reiter),
+- Dateien: `web/index.html`, `web/style.css`, `web/app.js`, danach `web/sitzplatz.js`,
+  `web/abrechnung.js`, `web/statistik.js`, `web/tischrechner.js` (bringt seine Karten-Hilfen selbst
+  mit), dazu `web/offline.js`, `web/sw.js`. `starteApp()` wird am Ende von `index.html` aufgerufen,
+  wenn alle Dateien geladen sind.
+- Aufbau wie eine iPhone-App: grosser Titel oben (`#titel`), Leiste unten (`.tableiste`, 6 Reiter),
   Einstellungen als Blatt von unten (`#einstellungen`: Steuergeraet, Ton testen, Sicherung,
   Abende/Spieler loeschen). Im Reiter Timer schaltet `#timer-segment` Timer | Clock | Blinds um.
 - Bausteine in `style.css`: `.liste` + `.reihe` (gruppierte Liste), `.karte-flaeche`, `.kacheln`,
@@ -58,6 +60,21 @@ und schlaegt sie einen Zufalls-Bot? Messung in bb/100 ueber viele Haende.
 - Die Seite selbst scrollt nicht: nur `#rollbereich` (Kopf + `main`) scrollt, die Leiste unten ist
   ein normales Flex-Element darunter. Kein `position: fixed` fuer die Leiste (bleibt auf dem
   iPhone beim Scrollen haengen); nach oben springen mit `$("rollbereich").scrollTo(0, 0)`.
+
+## Sitzplaetze, Statistik, Teilen und Bezahlen
+- `poker/sitzplatz.py`: Tisch mit 6 Plaetzen (2 je lange Seite, 1 je kurze, im Uhrzeigersinn 1-6).
+  `lose_plaetze(namen, zufall)` -> {"plaetze": [name|None x6], "geber": Platz mit Dealer-Button};
+  `auslosen(verbindung, abend_id)` nimmt die Spieler des Abends (Turnier: nur wer noch im Spiel ist)
+  und speichert in Tabelle `sitzplaetze`. Endpunkte GET/POST `/api/sitzplaetze/{abend_id}`.
+- `poker/statistik.py`: `abend_statistik` - ein "Abend" ist ein Datum (Turnier + Cash vom selben Tag
+  zusammen), pro Spieler `verlauf`, `kurve` (aufsummiert, ein Wert je Abend) und `erfolge`
+  ({"id", "erreicht", "anzahl"}, Liste `ERFOLGE`). Titel/Texte der Erfolge stehen in
+  `web/statistik.js` (`ERFOLG_TEXT`) - neuer Erfolg: an beiden Stellen eintragen. Endpunkt `/api/statistik`.
+- `poker/abrechnung.py`: `abrechnung(abend_ids)` = `gemeinsamer_ausgleich` + pro Zahlung `bezahlt`,
+  `paypal`, `paypal_link` sowie `offen_cent`/`bezahlt_cent`. Status in Tabelle `zahlungsstatus`
+  (Schluessel = Abend-IDs|von|an|Betrag, gilt also nur fuer genau diese Abrechnung);
+  PayPal.me-Name in `spieler.paypal`. Endpunkte `POST /api/ausgleich`, `/api/ausgleich/bezahlt`,
+  `/api/paypal`. Der Text zum Teilen (WhatsApp) entsteht in `web/abrechnung.js` (`teilenText`).
 
 ## Turnier-Timer, Clock, Kasse (Web-App)
 - Kern: `poker/turnier.py` (Blindstruktur, Timer, Vorlagen), `poker/clock.py`

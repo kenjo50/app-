@@ -269,5 +269,3 @@ $("tr-neu").addEventListener("click", () => {
   zeichneTischrechner();
 });
 $("tr-leiste").addEventListener("click", tischKlick);
-
-zeichneTischrechner();
