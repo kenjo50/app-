@@ -888,16 +888,79 @@ function ladeBilanz() {
   return bilanzAnsicht === "" ? ladeGemeinsam() : ladeRangliste();
 }
 
+// Abende, die in der Rangliste NICHT mitzaehlen sollen (abgehakt). Leer = alle zaehlen;
+// so ist ein neu abgeschlossener Abend automatisch dabei.
+const rangAbgewaehlt = new Set();
+let rangAbende = [];        // abgeschlossene Abende passend zum Filter (Alle/Turniere/Cash)
+
 async function ladeRangliste() {
-  const daten = await api("/api/bilanz?art=" + bilanzFilter);
+  const alle = (await api("/api/abende")).abende.filter((a) => a.beendet);
+  rangAbende = alle.filter((a) => !bilanzFilter || a.art === bilanzFilter);
+  $("b-abende").innerHTML = rangAbende.map((a) =>
+    `<label class="reihe haken"><div class="haupttext"><div class="name">${esc(abendTitel(a))}</div>
+       <div class="klein">${datumText(a.zeitpunkt)}</div></div>
+       <input type="checkbox" data-rang-abend="${a.id}" ${rangAbgewaehlt.has(a.id) ? "" : "checked"}>
+       <span class="kreis">✓</span></label>`).join("") ||
+    '<div class="reihe leer">Keine abgeschlossenen Abende.</div>';
+  return rechneRangliste();
+}
+
+async function rechneRangliste() {
+  const gewaehlt = rangAbende.filter((a) => !rangAbgewaehlt.has(a.id));
+  $("b-bezug").textContent = bezugText(gewaehlt, rangAbende.length);
+  if (rangAbende.length === 0) {
+    $("b-tabelle").innerHTML = '<div class="reihe leer">Noch keine abgeschlossenen Abende.</div>';
+    return;
+  }
+  if (gewaehlt.length === 0) {
+    $("b-tabelle").innerHTML = '<div class="reihe leer">Bitte mindestens einen Abend anhaken.</div>';
+    return;
+  }
+  const daten = await api("/api/bilanz?abende=" + gewaehlt.map((a) => a.id).join(","));
   $("b-tabelle").innerHTML = daten.bilanz.map((e, i) =>
     `<div class="reihe"><span class="platz">${i + 1}.</span>
        <div class="haupttext"><div class="name">${esc(e.name)}</div>
        <div class="klein">${e.abende} ${e.abende === 1 ? "Abend" : "Abende"} · ein ${euro(e.eingezahlt_cent)}
          · aus ${euro(e.ausgezahlt_cent)}</div></div>
        ${ergebnisSpan(e.saldo_cent)}</div>`).join("") ||
-    '<div class="reihe leer">Noch keine abgeschlossenen Abende.</div>';
+    '<div class="reihe leer">Keine Buchungen an diesen Abenden.</div>';
 }
+
+// "Bezieht sich auf 3 von 5 Abenden · 01.12.2026 – 31.12.2026"
+function bezugText(gewaehlt, gesamt) {
+  if (gesamt === 0) return "";
+  if (gewaehlt.length === 0) return `Kein Abend ausgewählt (von ${gesamt})`;
+  const tage = gewaehlt.map((a) => a.zeitpunkt.slice(0, 10)).sort();
+  const tag = (t) => t.split("-").reverse().join(".");
+  const von = tage[0], bis = tage[tage.length - 1];
+  const zeitraum = von === bis ? tag(von) : `${tag(von)} – ${tag(bis)}`;
+  const anzahl = gewaehlt.length === gesamt
+    ? `alle ${gesamt} ${gesamt === 1 ? "Abend" : "Abende"}`
+    : `${gewaehlt.length} von ${gesamt} Abenden`;
+  return `Bezieht sich auf ${anzahl} · ${zeitraum}`;
+}
+
+$("b-abende-auf").addEventListener("click", () => {
+  const bereich = $("b-abende-bereich");
+  bereich.hidden = !bereich.hidden;
+  $("b-abende-auf").textContent = bereich.hidden ? "Abende auswählen" : "Fertig";
+});
+$("b-abende").addEventListener("change", (e) => {
+  const id = Number(e.target.dataset.rangAbend);
+  if (!id) return;
+  if (e.target.checked) rangAbgewaehlt.delete(id);
+  else rangAbgewaehlt.add(id);
+  rechneRangliste();
+});
+// "Alle"/"Keine" gelten fuer die gerade gezeigten Abende (je nach Filter)
+$("b-abende-alle").addEventListener("click", () => {
+  rangAbende.forEach((a) => rangAbgewaehlt.delete(a.id));
+  ladeRangliste();
+});
+$("b-abende-keine").addEventListener("click", () => {
+  rangAbende.forEach((a) => rangAbgewaehlt.add(a.id));
+  ladeRangliste();
+});
 
 $("b-art").addEventListener("click", (e) => {
   const b = e.target.closest("button");
