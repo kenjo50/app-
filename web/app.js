@@ -247,7 +247,7 @@ function zeigeTab(name) {
   $("titel").textContent = TITEL[name];
   $("tr-leiste").hidden = true;      // Kartenauswahl gehoert nur zum Reiter "Analyse"
   speicher("tab", name);
-  window.scrollTo(0, 0);
+  $("rollbereich").scrollTo(0, 0);
   if (name === "turnier") ladeTurnier();
   if (name === "cash") ladeCash();
   if (name === "bilanz") ladeBilanz();
@@ -710,7 +710,7 @@ $("tu-abschliessen").addEventListener("click", async () => {
   if (!bestaetigt($("tu-abschliessen"), "Wirklich abschließen?")) return;
   zeichneTurnier(await api(`/api/turnier/${turnierId()}/abschliessen`, "POST"));
   meldung("Turnier abgeschlossen", true);
-  window.scrollTo(0, 0);
+  $("rollbereich").scrollTo(0, 0);
 });
 
 $("tu-wechseln").addEventListener("click", () => {
@@ -750,7 +750,9 @@ function zeichneCash(u) {
   for (const id of ["ca-anmeldung", "ca-abschliessen"]) $(id).hidden = u.beendet;
   $("ca-summe-ein").textContent = euro(u.summe_buyins_cent);
   $("ca-summe-aus").textContent = euro(u.summe_cashouts_cent);
-  $("ca-anzahl").textContent = u.spieler.length;
+  $("ca-anzahl").textContent = `${u.offen.length} von ${u.spieler.length}`;
+  // Ist nur noch einer ohne Cash-out, steht fest, wie viel er haben muss
+  const letzter = !u.beendet && u.offen.length === 1 ? u.offen[0] : null;
 
   $("ca-spieler").innerHTML = u.spieler.map((s, i) => {
     const n = esc(s.name);
@@ -761,7 +763,8 @@ function zeichneCash(u) {
     const cashout = u.beendet
       ? `<div class="summe"><span class="klein">Cash-out</span><span class="wert">${euro(s.cashout_cent)}</span></div>`
       : `<div class="cashout">
-        <input id="co-${i}" placeholder="Cash-out €" inputmode="decimal"
+        <input id="co-${i}" inputmode="decimal"
+          placeholder="${s.name === letzter && u.offen_cent >= 0 ? "Soll: " + euro(u.offen_cent) : "Cash-out €"}"
           value="${s.cashout_cent === null ? "" : (s.cashout_cent / 100).toFixed(2).replace(".", ",")}">
         <button class="klein-knopf" data-chips="${i}">Chips</button>
         <button class="klein-knopf haupt" data-cashout="${n}" data-feld="co-${i}">Sichern</button>
@@ -785,8 +788,14 @@ function zeichneCash(u) {
   let text;
   if (u.spieler.length === 0) {
     text = "";
-  } else if (u.offen.length > 0) {
-    text = `Cash-out fehlt noch: ${u.offen.map(esc).join(", ")}`;
+  } else if (u.offen.length > 0 && u.offen_cent < 0) {
+    text = `Es wurde schon ${euro(-u.offen_cent)} mehr ausgezahlt als eingezahlt – bitte die Cash-outs prüfen. ` +
+      `Offen: ${u.offen.join(", ")}`;
+  } else if (u.offen.length === 1) {
+    text = `Nur noch ${letzter} offen – muss ${euro(u.offen_cent)} haben.`;
+  } else if (u.offen.length > 1) {
+    text = `Noch ${u.offen.length} Cash-outs offen: ${u.offen.join(", ")}. ` +
+      `Zusammen müssen sie ${euro(u.offen_cent)} haben.`;
   } else if (u.differenz_cent !== 0) {
     text = `Differenz ${euroVorzeichen(u.differenz_cent)} – ` +
       (u.differenz_cent > 0 ? "es wurde mehr ausgezahlt als eingezahlt." : "es fehlt Geld bei den Cash-outs.");
@@ -795,7 +804,7 @@ function zeichneCash(u) {
   }
   k.textContent = text;
   k.hidden = text === "";
-  k.className = "kontrolle " + (u.stimmt ? "ok" : u.offen.length ? "" : "fehler");
+  k.className = "kontrolle " + (u.stimmt ? "ok" : u.offen.length && u.offen_cent >= 0 ? "" : "fehler");
   // Wer zahlt wem? (erst wenn alle einen Cash-out haben)
   $("ca-ausgleich").innerHTML = u.ausgleich ? ausgleichHtml(u.ausgleich) : "";
 

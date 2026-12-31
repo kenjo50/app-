@@ -431,3 +431,20 @@ def test_abschliessen_prueft_plaetze(db):
     db.execute("UPDATE abend_spieler SET platz = 4 WHERE platz = 3 AND abend_id = ?", (t,))
     with pytest.raises(ValueError, match="doppelt"):
         turnier_abschliessen(db, t)
+
+
+def test_cash_offener_betrag(db):
+    # Buy-ins 40 Euro; nach zwei Cash-outs (18 + 12) muss der Letzte genau 10 Euro haben
+    c = neues_cashgame(db)
+    for name in ["Anna", "Ben", "Clara"]:
+        cash_buyin(db, c, name, 1000)
+    cash_buyin(db, c, "Ben", 1000)
+    u = cash_uebersicht(db, c)
+    assert u["offen"] == ["Anna", "Ben", "Clara"] and u["offen_cent"] == 4000
+    cash_out(db, c, "Anna", 1800)
+    cash_out(db, c, "Ben", 1200)
+    u = cash_uebersicht(db, c)
+    assert u["offen"] == ["Clara"] and u["offen_cent"] == 1000
+    cash_out(db, c, "Clara", 1000)
+    u = cash_uebersicht(db, c)
+    assert u["offen"] == [] and u["offen_cent"] == 0 and u["stimmt"]

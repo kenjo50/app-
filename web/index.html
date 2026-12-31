@@ -23,6 +23,8 @@
 <!-- Ansage als Text (wie eine Mitteilung oben am Bildschirm) -->
 <div id="ansage" hidden></div>
 
+<!-- Rollbereich: nur dieser Teil scrollt, die Leiste unten steht fest darunter -->
+<div id="rollbereich">
 <!-- Kopf: grosser Titel wie in iOS, rechts Ton und Einstellungen -->
 <header class="kopf">
   <h1 id="titel">Timer</h1>
@@ -224,7 +226,7 @@
       <div class="kacheln">
         <div><span class="klein">Buy-ins</span><strong id="ca-summe-ein">0 €</strong></div>
         <div><span class="klein">Cash-outs</span><strong id="ca-summe-aus">0 €</strong></div>
-        <div><span class="klein">Spieler</span><strong id="ca-anzahl">0</strong></div>
+        <div><span class="klein">Noch offen</span><strong id="ca-anzahl">0</strong></div>
       </div>
 
       <div id="ca-anmeldung">
@@ -286,6 +288,7 @@
     <div id="tr-ergebnis"></div>
   </section>
 </main>
+</div>
 
 <!-- Kartenauswahl fuer den Odds-Tisch (schiebt sich von unten herein) -->
 <div id="tr-leiste" class="tr-leiste" hidden></div>

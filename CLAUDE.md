@@ -55,6 +55,9 @@ und schlaegt sie einen Zufalls-Bot? Messung in bb/100 ueber viele Haende.
   `.segment` (Umschalter), Knoepfe als Pille (`.haupt`, `.klein-knopf`, `.gross`, `.gefahr`).
   Farben nur ueber die CSS-Variablen (hell/dunkel per `prefers-color-scheme`), keine Emojis.
 - iPhone-Version (offline): "Dieses Geraet steuert" ist dort von Anfang an eingeschaltet.
+- Die Seite selbst scrollt nicht: nur `#rollbereich` (Kopf + `main`) scrollt, die Leiste unten ist
+  ein normales Flex-Element darunter. Kein `position: fixed` fuer die Leiste (bleibt auf dem
+  iPhone beim Scrollen haengen); nach oben springen mit `$("rollbereich").scrollTo(0, 0)`.
 
 ## Turnier-Timer, Clock, Kasse (Web-App)
 - Kern: `poker/turnier.py` (Blindstruktur, Timer, Vorlagen), `poker/clock.py`
@@ -62,6 +65,8 @@ und schlaegt sie einen Zufalls-Bot? Messung in bb/100 ueber viele Haende.
 - Zeit immer als Parameter `jetzt`; Restzeit = `ende - jetzt` (nie herunterzaehlen).
   `aktualisiere(..., jetzt)` liefert faellige Ansagen {"zeit", "text", "art"}.
 - Geld immer in Cent als ganze Zahl. Cash: Buy-in 10 Euro, Chips 10/25/50/100 ct.
+- Auscashen: `cash_uebersicht` liefert `offen` (Namen ohne Cash-out) und `offen_cent` (Buy-ins minus
+  bisherige Cash-outs = was die Offenen zusammen haben muessen; bei einem Offenen sein Soll-Betrag).
 - Cash-Rebuy per Knopf beim Spieler (beliebig oft, Betrag aus dem Buy-in-Feld); Namen
   werden beim Buchen abgeglichen (`_gleicher_name`: "ben " -> "Ben"), auch im Turnier.
 - Gemeinsam abrechnen (Reiter "Bilanz", Ansicht "Abrechnen"; daneben "Rangliste"): `kasse.gemeinsamer_ausgleich(abend_ids)` addiert pro

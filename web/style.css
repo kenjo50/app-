@@ -52,12 +52,14 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-body {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: env(safe-area-inset-top) 16px
-    calc(var(--tab-hoehe) + env(safe-area-inset-bottom) + 28px);
-}
+/* Aufbau wie eine App: die Seite selbst scrollt nicht. Oben der Rollbereich, darunter
+   die Leiste als normales Element. (Eine Leiste mit "position: fixed" bleibt auf dem
+   iPhone beim Scrollen oft haengen - so kann das nicht mehr passieren.) */
+html, body { height: 100%; overflow: hidden; }
+body { display: flex; flex-direction: column; height: 100dvh; }
+#rollbereich { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain; padding: env(safe-area-inset-top) 16px 28px; }
+#rollbereich > * { max-width: 608px; margin-left: auto; margin-right: auto; }
 
 /* ---------------- Kopf ---------------- */
 
@@ -285,9 +287,8 @@ th { font-size: 12px; font-weight: 600; color: var(--leise); text-transform: upp
 
 /* ---------------- Leiste unten ---------------- */
 
-.tableiste { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: flex; justify-content: center;
-  padding: 0 4px env(safe-area-inset-bottom); background: var(--leiste);
-  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+.tableiste { flex: none; position: relative; z-index: 20; display: flex; justify-content: center;
+  padding: 0 4px env(safe-area-inset-bottom); background: var(--flaeche);
   border-top: 0.5px solid var(--rand); }
 .tableiste button { flex: 1; max-width: 130px; height: var(--tab-hoehe); min-height: 0; padding: 6px 0 2px;
   background: none; border-radius: 0; color: var(--leise); font-size: 10px; font-weight: 500;
@@ -306,7 +307,6 @@ th { font-size: 12px; font-weight: 600; color: var(--leise); text-transform: upp
 .blatt-inhalt { overflow-y: auto; -webkit-overflow-scrolling: touch;
   padding: 0 16px calc(env(safe-area-inset-bottom) + 28px); }
 .blatt-inhalt .gruppen-titel:first-child { margin-top: 10px; }
-body.blatt-offen { overflow: hidden; }
 
 /* ---------------- Analyse: Odds-Tisch ---------------- */
 
