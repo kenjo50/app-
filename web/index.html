@@ -276,25 +276,13 @@
       <div id="g-ergebnis"></div>
     </div>
 
-    <!-- Rangliste ueber die ausgewaehlten abgeschlossenen Abende -->
+    <!-- Rangliste ueber alle abgeschlossenen Abende -->
     <div id="b-ansicht-rangliste" hidden>
       <div class="segment klein-segment" id="b-filter">
         <button data-b-filter="" class="aktiv">Alle</button>
         <button data-b-filter="turnier">Turniere</button>
         <button data-b-filter="cash">Cash Games</button>
       </div>
-      <div class="zeile">
-        <div id="b-bezug" class="klein bezug"></div>
-        <button id="b-abende-auf" class="klein-knopf">Abende auswählen</button>
-      </div>
-      <div id="b-abende-bereich" hidden>
-        <div class="zeile">
-          <button id="b-abende-alle" class="klein-knopf">Alle</button>
-          <button id="b-abende-keine" class="klein-knopf">Keine</button>
-        </div>
-        <div id="b-abende" class="liste"></div>
-      </div>
-      <h3 class="gruppen-titel">Rangliste</h3>
       <div id="b-tabelle" class="liste"></div>
       <p class="klein fuss">Nur abgeschlossene Abende zählen.</p>
     </div>
@@ -302,6 +290,20 @@
 
   <!-- ============ Statistik: Verlauf pro Abend und Erfolge ============ -->
   <section id="tab-statistik" hidden>
+    <!-- Welche Abende zaehlen? (Abend = ein Datum) -->
+    <div id="st-auswahl" hidden>
+      <div class="zeile">
+        <div id="st-bezug" class="klein bezug"></div>
+        <button id="st-abende-auf" class="klein-knopf">Abende auswählen</button>
+      </div>
+      <div id="st-abende-bereich" hidden>
+        <div class="zeile">
+          <button id="st-abende-alle" class="klein-knopf">Alle</button>
+          <button id="st-abende-keine" class="klein-knopf">Keine</button>
+        </div>
+        <div id="st-abende" class="liste"></div>
+      </div>
+    </div>
     <div id="st-inhalt"></div>
   </section>
 

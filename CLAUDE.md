@@ -70,6 +70,9 @@ und schlaegt sie einen Zufalls-Bot? Messung in bb/100 ueber viele Haende.
   zusammen), pro Spieler `verlauf`, `kurve` (aufsummiert, ein Wert je Abend) und `erfolge`
   ({"id", "erreicht", "anzahl"}, Liste `ERFOLGE`). Titel/Texte der Erfolge stehen in
   `web/statistik.js` (`ERFOLG_TEXT`) - neuer Erfolg: an beiden Stellen eintragen. Endpunkt `/api/statistik`.
+  Abende auswaehlbar: `abend_statistik(verbindung, tage_auswahl)` rechnet nur aus den gewaehlten Daten,
+  `alle_abende` bleibt fuer die Auswahlliste; Endpunkt `/api/statistik?tage=2026-12-03,...` (ohne = alle).
+  Web: `statistikAbgewaehlt` (abgehakte Daten, neue zaehlen automatisch mit), `#st-bezug` zeigt den Bezug.
 - `poker/abrechnung.py`: `abrechnung(abend_ids)` = `gemeinsamer_ausgleich` + pro Zahlung `bezahlt`,
   `paypal`, `paypal_link` sowie `offen_cent`/`bezahlt_cent`. Status in Tabelle `zahlungsstatus`
   (Schluessel = Abend-IDs|von|an|Betrag, gilt also nur fuer genau diese Abrechnung);
@@ -107,9 +110,6 @@ und schlaegt sie einen Zufalls-Bot? Messung in bb/100 ueber viele Haende.
   Spieler die Ergebnisse mehrerer abgeschlossener Abende (Turnier + Cash) und rechnet daraus
   `ausgleichszahlungen`; Endpunkt `POST /api/ausgleich`. Vorschlag: alle Abende vom neuesten Datum.
   Turnier: Chips 25/100/500/1000, Startstack 3000 (Blinds durch 25 teilbar).
-- Rangliste: `kasse.bilanz(art, abend_ids)`; in der Web-App waehlt man die Abende aus (`rangAbgewaehlt`
-  = abgehakte Abende, neue zaehlen automatisch mit), `#b-bezug` zeigt, worauf sich die Rangliste bezieht;
-  Endpunkt `GET /api/bilanz?abende=1,2` (ohne `abende` = alle).
 - Turnier-Plaetze: Ausscheiden = Anzahl noch im Spiel; spaetes Buy-in schiebt alle schon
   Ausgeschiedenen einen Platz nach hinten (nach dem Sieger kein Buy-in mehr);
   `turnier_abschliessen` prueft mit `pruefe_plaetze`, dass 1..N je genau einmal vergeben sind.

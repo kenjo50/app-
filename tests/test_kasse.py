@@ -266,14 +266,6 @@ def test_bilanz_ueber_mehrere_abende(db):
     assert bilanz(db)[0]["name"] == "Ben"   # bester Saldo zuerst
     assert {e["name"]: e["saldo_cent"] for e in bilanz(db, "cash")} == {"Anna": 500, "Ben": -500}
 
-    # Nur ausgewaehlte Abende: nur das Turnier, kein Abend, ein offener Abend zaehlt nie
-    nur_turnier = {e["name"]: e for e in bilanz(db, abend_ids=[t])}
-    assert nur_turnier["Anna"]["saldo_cent"] == 200
-    assert nur_turnier["Anna"]["abende"] == 1
-    assert bilanz(db, abend_ids=[]) == []
-    assert bilanz(db, abend_ids=[offen]) == []
-    assert bilanz(db, abend_ids=[c, t]) == bilanz(db)
-
 
 # ---------- Wer zahlt wem? ----------
 

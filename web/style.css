@@ -464,3 +464,4 @@ body.zuschauer [data-auslosen],
 body.zuschauer #ansicht-blinds .knoepfe, body.zuschauer #s-speichern { display: none !important; }
 /* Bezahlt-Status und PayPal-Namen sehen Zuschauer, koennen sie aber nicht aendern */
 body.zuschauer [data-zahlung], body.zuschauer [data-paypal] { pointer-events: none; }
+#st-abende-bereich { margin-bottom: 14px; }

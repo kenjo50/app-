@@ -261,8 +261,12 @@ def erstelle_app(datenbank_pfad, uhr=time.time, entwicklung=False, statische_dat
                                  daten.get("paypal"))}
 
     @app.get("/api/statistik")
-    def statistik():
-        return mit_db(statistikmodul.abend_statistik)
+    def statistik(tage: str | None = None):
+        """tage: Daten mit Komma getrennt ("2026-12-03,2026-12-17"); fehlt die Angabe, zaehlen alle."""
+        auswahl = None
+        if tage is not None:
+            auswahl = [t.strip() for t in tage.split(",") if t.strip()]
+        return mit_db(statistikmodul.abend_statistik, auswahl)
 
     @app.get("/api/sitzplaetze/{abend_id}")
     def sitzplaetze(abend_id: int):
@@ -273,12 +277,8 @@ def erstelle_app(datenbank_pfad, uhr=time.time, entwicklung=False, statische_dat
         return {"auslosung": mit_db(sitzplatz.auslosen, abend_id)}
 
     @app.get("/api/bilanz")
-    def bilanz(art: str = "", abende: str | None = None):
-        """abende: Abend-IDs mit Komma getrennt ("3,5"); fehlt die Angabe, zaehlen alle."""
-        abend_ids = None
-        if abende is not None:
-            abend_ids = [int(i) for i in abende.split(",") if i.strip()]
-        return {"bilanz": mit_db(kasse.bilanz, art or None, abend_ids)}
+    def bilanz(art: str = ""):
+        return {"bilanz": mit_db(kasse.bilanz, art or None)}
 
     @app.post("/api/chipwert")
     def chipwert(daten: dict = Body(...)):
