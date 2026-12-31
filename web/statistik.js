@@ -148,6 +148,7 @@ function spielerDetailHtml(s) {
     </div>
     <h3 class="gruppen-titel">Erfolge</h3>
     <div class="erfolge">${erfolge}</div>
+    <button class="haupt gross" data-st-erfolge-teilen="${esc(s.name)}">Erfolge als Bild teilen</button>
     <h3 class="gruppen-titel">Letzte Abende</h3>
     <div class="liste">${abende}</div>
   </div>`;
@@ -186,10 +187,16 @@ function zeichneStatistik() {
     <p class="klein fuss">Aufsummiertes Ergebnis nach jedem Abend. Namen antippen blendet eine Kurve aus.
       Turnier und Cash Game vom selben Tag zählen als ein Abend.</p>
     <h3 class="gruppen-titel">Spieler</h3>
-    <div class="liste st-spieler">${spieler}</div>`;
+    <div class="liste st-spieler">${spieler}</div>
+    <button id="st-teilen" class="haupt gross">Als Bild teilen</button>
+    <p class="klein fuss">Erstellt ein Bild mit Kurven, Rangliste und Erfolgen der ausgewählten Abende,
+      z. B. für die WhatsApp-Gruppe.</p>`;
 }
 
 $("st-inhalt").addEventListener("click", (e) => {
+  if (e.target.closest("#st-teilen")) return statistikTeilen();   // statistik_bild.js
+  const erfolgeKnopf = e.target.closest("[data-st-erfolge-teilen]");
+  if (erfolgeKnopf) return erfolgeTeilen(erfolgeKnopf.dataset.stErfolgeTeilen);
   const kurve = e.target.closest("[data-st-kurve]");
   if (kurve) {
     const name = kurve.dataset.stKurve;

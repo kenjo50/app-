@@ -47,7 +47,7 @@ und schlaegt sie einen Zufalls-Bot? Messung in bb/100 ueber viele Haende.
   Statistik, Analyse (Odds-Tisch). Live-Hand, Lerntisch, KI-Berater und Spieler-Analyse haben keine
   Oberflaeche mehr; der Python-Kern und die Endpunkte dafuer bleiben (CLI, Tests).
 - Dateien: `web/index.html`, `web/style.css`, `web/app.js`, danach `web/sitzplatz.js`,
-  `web/abrechnung.js`, `web/statistik.js`, `web/tischrechner.js` (bringt seine Karten-Hilfen selbst
+  `web/abrechnung.js`, `web/statistik.js`, `web/statistik_bild.js`, `web/tischrechner.js` (bringt seine Karten-Hilfen selbst
   mit), dazu `web/offline.js`, `web/sw.js`. `starteApp()` wird am Ende von `index.html` aufgerufen,
   wenn alle Dateien geladen sind.
 - Aufbau wie eine iPhone-App: grosser Titel oben (`#titel`), Leiste unten (`.tableiste`, 6 Reiter),
@@ -73,6 +73,10 @@ und schlaegt sie einen Zufalls-Bot? Messung in bb/100 ueber viele Haende.
   Abende auswaehlbar: `abend_statistik(verbindung, tage_auswahl)` rechnet nur aus den gewaehlten Daten,
   `alle_abende` bleibt fuer die Auswahlliste; Endpunkt `/api/statistik?tage=2026-12-03,...` (ohne = alle).
   Web: `statistikAbgewaehlt` (abgehakte Daten, neue zaehlen automatisch mit), `#st-bezug` zeigt den Bezug.
+  Teilen als Bild: `web/statistik_bild.js` (`statistikBild` zeichnet Kurven, Rangliste, Erfolge der
+  gewaehlten Abende auf ein canvas, Farben aus den CSS-Variablen; `statistikTeilen` -> `navigator.share`
+  mit PNG, sonst Download). Knopf `#st-teilen`. Pro Spieler: `erfolgeBild(s)` (Kennzahlen + alle
+  Abzeichen, erreichte in Farbe), Knopf `data-st-erfolge-teilen` im aufgeklappten Spieler.
 - `poker/abrechnung.py`: `abrechnung(abend_ids)` = `gemeinsamer_ausgleich` + pro Zahlung `bezahlt`,
   `paypal`, `paypal_link` sowie `offen_cent`/`bezahlt_cent`. Status in Tabelle `zahlungsstatus`
   (Schluessel = Abend-IDs|von|an|Betrag, gilt also nur fuer genau diese Abrechnung);
