@@ -273,8 +273,12 @@ def erstelle_app(datenbank_pfad, uhr=time.time, entwicklung=False, statische_dat
         return {"auslosung": mit_db(sitzplatz.auslosen, abend_id)}
 
     @app.get("/api/bilanz")
-    def bilanz(art: str = ""):
-        return {"bilanz": mit_db(kasse.bilanz, art or None)}
+    def bilanz(art: str = "", abende: str | None = None):
+        """abende: Abend-IDs mit Komma getrennt ("3,5"); fehlt die Angabe, zaehlen alle."""
+        abend_ids = None
+        if abende is not None:
+            abend_ids = [int(i) for i in abende.split(",") if i.strip()]
+        return {"bilanz": mit_db(kasse.bilanz, art or None, abend_ids)}
 
     @app.post("/api/chipwert")
     def chipwert(daten: dict = Body(...)):

@@ -182,6 +182,7 @@ input.schalter:focus { outline: none; }
 
 .zeile { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
 .zeile.mitte { justify-content: center; }
+.zeile .bezug { flex: 1; min-width: 0; }
 
 /* Kennzahlen nebeneinander */
 .kacheln { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 12px; }

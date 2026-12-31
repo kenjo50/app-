@@ -644,10 +644,11 @@ def gemeinsamer_ausgleich(verbindung, abend_ids):
     return {"abende": abende, "spieler": spieler, "ausgleich": ausgleichszahlungen(ergebnisse)}
 
 
-def bilanz(verbindung, art=None):
-    """Bilanz pro Spieler ueber alle abgeschlossenen Abende.
+def bilanz(verbindung, art=None, abend_ids=None):
+    """Bilanz pro Spieler ueber abgeschlossene Abende.
 
     art: None (alle), "turnier" oder "cash".
+    abend_ids: None = alle Abende, sonst nur die genannten (leere Liste = keiner).
     Rueckgabe: Liste {name, abende, eingezahlt_cent, ausgezahlt_cent, saldo_cent},
     bester Saldo zuerst.
     """
@@ -658,6 +659,10 @@ def bilanz(verbindung, art=None):
     if art is not None:
         sql = sql + " AND a.art = ?"
         parameter = (art,)
+    if abend_ids is not None:
+        abend_ids = list(dict.fromkeys(abend_ids))
+        sql = sql + " AND a.id IN (" + ",".join("?" * len(abend_ids)) + ")"
+        parameter = parameter + tuple(abend_ids)
 
     werte = {}
     for name, abend_id, buchungsart, betrag in verbindung.execute(sql, parameter):
