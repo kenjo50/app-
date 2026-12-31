@@ -89,10 +89,15 @@ def _erfolge(ergebnisse, abendsiege, turniersiege, meiste_nachkaeufe):
     return [{"id": e, "erreicht": anzahl[e] > 0, "anzahl": anzahl[e]} for e in ERFOLGE]
 
 
-def abend_statistik(verbindung):
-    """Verlauf und Erfolge aller Spieler ueber alle abgeschlossenen Abende.
+def abend_statistik(verbindung, tage_auswahl=None):
+    """Verlauf und Erfolge aller Spieler ueber die abgeschlossenen Abende.
 
-    Rueckgabe: {"abende": [{"datum", "arten"}],
+    tage_auswahl: None = alle Abende, sonst nur diese Daten ("2026-12-03", ...);
+    eine leere Liste bedeutet: kein Abend. Kurven, Erfolge und Rangfolge werden
+    dann nur aus den gewaehlten Abenden gerechnet.
+
+    Rueckgabe: {"alle_abende": [{"datum", "arten"}]  (immer alle, fuer die Auswahl),
+                "abende": [{"datum", "arten"}]       (die gewerteten),
                 "spieler": [{"name", "abende", "saldo_cent", "gewinn_abende", "bester_cent",
                              "schlechtester_cent", "abendsiege", "turniersiege",
                              "verlauf": [{"datum", "ergebnis_cent", "summe_cent"}],
@@ -101,7 +106,10 @@ def abend_statistik(verbindung):
     "kurve" hat einen Wert pro Eintrag in "abende": der aufsummierte Stand nach diesem
     Abend (None, solange der Spieler noch nie dabei war). Bester Saldo zuerst.
     """
-    tage = _abend_daten(verbindung)
+    alle_tage = _abend_daten(verbindung)
+    tage = alle_tage
+    if tage_auswahl is not None:
+        tage = [tag for tag in alle_tage if tag["datum"] in set(tage_auswahl)]
     namen = []
     for tag in tage:
         for name in tag["spieler"]:
@@ -145,5 +153,6 @@ def abend_statistik(verbindung):
             "erfolge": _erfolge(ergebnisse, abendsiege, turniersiege, meiste_nachkaeufe),
         })
     spieler.sort(key=lambda s: (-s["saldo_cent"], s["name"]))
-    return {"abende": [{"datum": t["datum"], "arten": t["arten"]} for t in tage],
+    return {"alle_abende": [{"datum": t["datum"], "arten": t["arten"]} for t in alle_tage],
+            "abende": [{"datum": t["datum"], "arten": t["arten"]} for t in tage],
             "spieler": spieler}

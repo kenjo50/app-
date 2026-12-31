@@ -104,6 +104,25 @@ def test_statistik_verlauf_und_kurve(db):
     assert [p["name"] for p in s["spieler"]] == ["Anna", "Clara", "Ben"]
 
 
+def test_statistik_nur_ausgewaehlte_abende(db):
+    cash_abend(db, {"Anna": 500, "Ben": -500}, "2026-01-10")
+    cash_abend(db, {"Anna": -200, "Clara": 200}, "2026-01-17")
+    cash_abend(db, {"Ben": 300, "Clara": -300}, "2026-01-24")
+    s = statistik.abend_statistik(db, ["2026-01-17", "2026-01-24"])
+    # Die Auswahlliste zeigt immer alle Abende, gewertet werden nur die gewaehlten
+    assert [a["datum"] for a in s["alle_abende"]] == ["2026-01-10", "2026-01-17", "2026-01-24"]
+    assert [a["datum"] for a in s["abende"]] == ["2026-01-17", "2026-01-24"]
+    nach_name = {p["name"]: p for p in s["spieler"]}
+    assert nach_name["Anna"]["saldo_cent"] == -200 and nach_name["Anna"]["abende"] == 1
+    assert nach_name["Ben"]["kurve"] == [None, 300]
+    assert nach_name["Anna"]["erfolge"][0]["erreicht"] is False   # ihr Gewinn-Abend zaehlt nicht
+    # Kein Abend gewaehlt -> keine Spieler, aber die Auswahlliste bleibt
+    leer = statistik.abend_statistik(db, [])
+    assert leer["abende"] == [] and leer["spieler"] == [] and len(leer["alle_abende"]) == 3
+    assert statistik.abend_statistik(db, None) == statistik.abend_statistik(
+        db, ["2026-01-10", "2026-01-17", "2026-01-24"])
+
+
 def test_statistik_turnier_und_cash_am_selben_tag_zaehlen_zusammen(db):
     t = neues_turnier(db, 1000, auszahlung=[100], zeitpunkt="2026-02-01T19:00:00")
     for name in ["Anna", "Ben"]:
@@ -139,7 +158,7 @@ def test_statistik_erfolge(db):
 
 
 def test_statistik_ohne_abende(db):
-    assert statistik.abend_statistik(db) == {"abende": [], "spieler": []}
+    assert statistik.abend_statistik(db) == {"alle_abende": [], "abende": [], "spieler": []}
 
 
 # ---------------- Teilen und Bezahlen ----------------

@@ -24,10 +24,66 @@ let statistik = null;              // letzte Antwort von /api/statistik
 let statistikVersteckt = new Set(); // Namen, deren Kurve ausgeblendet ist
 let statistikOffen = null;          // Name des aufgeklappten Spielers
 
+// Abende (Daten wie "2026-12-03"), die NICHT mitzaehlen sollen. Leer = alle zaehlen;
+// so ist ein neu abgeschlossener Abend automatisch dabei.
+const statistikAbgewaehlt = new Set();
+
 async function ladeStatistik() {
-  statistik = await api("/api/statistik");
+  // Nur einschraenken, wenn etwas abgehakt ist (sonst zaehlen einfach alle)
+  let adresse = "/api/statistik";
+  if (statistik && statistikAbgewaehlt.size > 0) {
+    const tage = statistik.alle_abende.map((a) => a.datum).filter((d) => !statistikAbgewaehlt.has(d));
+    adresse += "?tage=" + tage.join(",");
+  }
+  statistik = await api(adresse);
+  zeichneAbendAuswahl();
   zeichneStatistik();
 }
+
+// Liste der Abende mit Haken und die Zeile "Bezieht sich auf ..."
+function zeichneAbendAuswahl() {
+  const alle = statistik.alle_abende;
+  $("st-auswahl").hidden = alle.length === 0;
+  const artText = (arten) => arten.map((a) => (a === "turnier" ? "Turnier" : "Cash Game")).join(" + ");
+  $("st-abende").innerHTML = [...alle].reverse().map((a) =>
+    `<label class="reihe haken"><div class="haupttext"><div class="name">${datumText(a.datum)}</div>
+       <div class="klein">${artText(a.arten)}</div></div>
+       <input type="checkbox" data-st-abend="${a.datum}" ${statistikAbgewaehlt.has(a.datum) ? "" : "checked"}>
+       <span class="kreis">✓</span></label>`).join("");
+  const gewaehlt = statistik.abende;
+  let text;
+  if (gewaehlt.length === 0) {
+    text = `Kein Abend ausgewählt (von ${alle.length})`;
+  } else {
+    const von = datumText(gewaehlt[0].datum), bis = datumText(gewaehlt[gewaehlt.length - 1].datum);
+    const anzahl = gewaehlt.length === alle.length
+      ? `alle ${alle.length} ${alle.length === 1 ? "Abend" : "Abende"}`
+      : `${gewaehlt.length} von ${alle.length} Abenden`;
+    text = `Bezieht sich auf ${anzahl} · ${von === bis ? von : von + " – " + bis}`;
+  }
+  $("st-bezug").textContent = text;
+}
+
+$("st-abende-auf").addEventListener("click", () => {
+  const bereich = $("st-abende-bereich");
+  bereich.hidden = !bereich.hidden;
+  $("st-abende-auf").textContent = bereich.hidden ? "Abende auswählen" : "Fertig";
+});
+$("st-abende").addEventListener("change", (e) => {
+  const datum = e.target.dataset.stAbend;
+  if (!datum) return;
+  if (e.target.checked) statistikAbgewaehlt.delete(datum);
+  else statistikAbgewaehlt.add(datum);
+  ladeStatistik();
+});
+$("st-abende-alle").addEventListener("click", () => {
+  statistikAbgewaehlt.clear();
+  ladeStatistik();
+});
+$("st-abende-keine").addEventListener("click", () => {
+  statistik.alle_abende.forEach((a) => statistikAbgewaehlt.add(a.datum));
+  ladeStatistik();
+});
 
 function kurvenFarbe(name) {
   // Farbe nach Alphabet vergeben, damit ein Spieler seine Farbe behaelt
@@ -98,6 +154,10 @@ function spielerDetailHtml(s) {
 }
 
 function zeichneStatistik() {
+  if (statistik.abende.length === 0 && statistik.alle_abende.length > 0) {
+    $("st-inhalt").innerHTML = '<div class="liste"><div class="reihe leer">Bitte mindestens einen Abend anhaken.</div></div>';
+    return;
+  }
   if (statistik.abende.length === 0) {
     $("st-inhalt").innerHTML = `<div class="karte-flaeche leer-zustand"><h2>Noch keine Statistik</h2>
       <p class="klein">Sobald ein Turnier oder Cash Game abgeschlossen ist, erscheinen hier
