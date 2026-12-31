@@ -186,10 +186,14 @@ function zeichneStatistik() {
     <p class="klein fuss">Aufsummiertes Ergebnis nach jedem Abend. Namen antippen blendet eine Kurve aus.
       Turnier und Cash Game vom selben Tag zählen als ein Abend.</p>
     <h3 class="gruppen-titel">Spieler</h3>
-    <div class="liste st-spieler">${spieler}</div>`;
+    <div class="liste st-spieler">${spieler}</div>
+    <button id="st-teilen" class="haupt gross">Als Bild teilen</button>
+    <p class="klein fuss">Erstellt ein Bild mit Kurven, Rangliste und Erfolgen der ausgewählten Abende,
+      z. B. für die WhatsApp-Gruppe.</p>`;
 }
 
 $("st-inhalt").addEventListener("click", (e) => {
+  if (e.target.closest("#st-teilen")) return statistikTeilen();   // statistik_bild.js
   const kurve = e.target.closest("[data-st-kurve]");
   if (kurve) {
     const name = kurve.dataset.stKurve;
