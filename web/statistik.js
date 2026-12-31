@@ -148,6 +148,7 @@ function spielerDetailHtml(s) {
     </div>
     <h3 class="gruppen-titel">Erfolge</h3>
     <div class="erfolge">${erfolge}</div>
+    <button class="haupt gross" data-st-erfolge-teilen="${esc(s.name)}">Erfolge als Bild teilen</button>
     <h3 class="gruppen-titel">Letzte Abende</h3>
     <div class="liste">${abende}</div>
   </div>`;
@@ -194,6 +195,8 @@ function zeichneStatistik() {
 
 $("st-inhalt").addEventListener("click", (e) => {
   if (e.target.closest("#st-teilen")) return statistikTeilen();   // statistik_bild.js
+  const erfolgeKnopf = e.target.closest("[data-st-erfolge-teilen]");
+  if (erfolgeKnopf) return erfolgeTeilen(erfolgeKnopf.dataset.stErfolgeTeilen);
   const kurve = e.target.closest("[data-st-kurve]");
   if (kurve) {
     const name = kurve.dataset.stKurve;

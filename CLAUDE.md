@@ -75,7 +75,8 @@ und schlaegt sie einen Zufalls-Bot? Messung in bb/100 ueber viele Haende.
   Web: `statistikAbgewaehlt` (abgehakte Daten, neue zaehlen automatisch mit), `#st-bezug` zeigt den Bezug.
   Teilen als Bild: `web/statistik_bild.js` (`statistikBild` zeichnet Kurven, Rangliste, Erfolge der
   gewaehlten Abende auf ein canvas, Farben aus den CSS-Variablen; `statistikTeilen` -> `navigator.share`
-  mit PNG, sonst Download). Knopf `#st-teilen`.
+  mit PNG, sonst Download). Knopf `#st-teilen`. Pro Spieler: `erfolgeBild(s)` (Kennzahlen + alle
+  Abzeichen, erreichte in Farbe), Knopf `data-st-erfolge-teilen` im aufgeklappten Spieler.
 - `poker/abrechnung.py`: `abrechnung(abend_ids)` = `gemeinsamer_ausgleich` + pro Zahlung `bezahlt`,
   `paypal`, `paypal_link` sowie `offen_cent`/`bezahlt_cent`. Status in Tabelle `zahlungsstatus`
   (Schluessel = Abend-IDs|von|an|Betrag, gilt also nur fuer genau diese Abrechnung);

@@ -1,5 +1,6 @@
 // Statistik als Bild teilen (z. B. in die WhatsApp-Gruppe): zeichnet Kurven, Rangliste und
 // Erfolge auf eine Zeichenflaeche (canvas) und gibt das PNG ans Teilen-Menue des iPhones.
+// Zwei Bilder: statistikBild (ganze Runde) und erfolgeBild (Abzeichen eines Spielers).
 // Benutzt aus statistik.js: statistik, ERFOLG_TEXT, kurvenFarbe, kurzDatum; aus app.js: euroVorzeichen,
 // datumText, meldung. Gezeichnet wird, was gerade ausgewaehlt ist (Abende mit Haken).
 
@@ -29,6 +30,37 @@ function bildKasten(z, x, y, breite, hoehe, radius, farbe) {
   z.fill();
 }
 
+// Fuenfzackiger Stern (wie das Abzeichen in der App)
+function bildStern(z, mx, my, radius, farbe) {
+  z.fillStyle = farbe;
+  z.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? radius : radius * 0.45;
+    const winkel = -Math.PI / 2 + (i * Math.PI) / 5;
+    z.lineTo(mx + r * Math.cos(winkel), my + r * Math.sin(winkel));
+  }
+  z.closePath();
+  z.fill();
+}
+
+// Abzeichen: Kreis mit Stern, gelb wenn erreicht
+function bildMarke(z, f, mx, my, radius, erreicht) {
+  z.fillStyle = erreicht ? f.gelb : f.flaeche2;
+  z.beginPath(); z.arc(mx, my, radius, 0, 2 * Math.PI); z.fill();
+  bildStern(z, mx, my, radius * 0.6, erreicht ? "#ffffff" : f.leise);
+}
+
+// Text in Zeilen umbrechen, die in die Breite passen (Schrift muss schon gesetzt sein)
+function bildUmbruch(z, text, breite) {
+  const zeilen = [""];
+  for (const wort of text.split(" ")) {
+    const versuch = zeilen[zeilen.length - 1] ? zeilen[zeilen.length - 1] + " " + wort : wort;
+    if (z.measureText(versuch).width <= breite || !zeilen[zeilen.length - 1]) zeilen[zeilen.length - 1] = versuch;
+    else zeilen.push(wort);
+  }
+  return zeilen;
+}
+
 // "Bezieht sich auf ..." wie ueber der Statistik
 function bildBezug() {
   const gewaehlt = statistik.abende, alle = statistik.alle_abende;
@@ -51,7 +83,7 @@ function bildPillenZeilen(z, texte, platz) {
   const zeilen = [[]];
   let belegt = 0;
   for (const text of texte) {
-    const breite = z.measureText(text).width + 36;
+    const breite = z.measureText(text).width + 68;   // Platz fuer den Stern links
     if (belegt > 0 && belegt + breite > platz) { zeilen.push([]); belegt = 0; }
     zeilen[zeilen.length - 1].push({ text, breite });
     belegt += breite + 10;
@@ -160,8 +192,9 @@ function statistikBild() {
         let px = x + 64;
         for (const pille of zeile) {
           bildKasten(z, px, py, pille.breite, 44, 22, f.flaeche2);
+          bildMarke(z, f, px + 22, py + 22, 16, true);
           z.fillStyle = f.text; bildSchrift(z, 26, 600);
-          z.fillText(pille.text, px + 18, py + 31);
+          z.fillText(pille.text, px + 48, py + 31);
           px += pille.breite + 10;
         }
         py += 56;
@@ -176,13 +209,78 @@ function statistikBild() {
   return flaeche;
 }
 
+// Erfolge-Karte eines Spielers: Kennzahlen und alle Abzeichen (erreichte in Farbe)
+function erfolgeBild(s) {
+  const f = bildFarben();
+  const innen = BILD_BREITE - 2 * BILD_RAND;
+  const luecke = 20, spalte = (innen - luecke) / 2, kachelHoehe = 150;
+  const reihen = Math.ceil(s.erfolge.length / 2);
+  const hoehe = 290 + 170 + 40 + 70 + reihen * (kachelHoehe + luecke) + 70;
+  const flaeche = document.createElement("canvas");
+  flaeche.width = BILD_BREITE;
+  flaeche.height = hoehe;
+  const z = flaeche.getContext("2d");
+  z.fillStyle = f.hintergrund;
+  z.fillRect(0, 0, BILD_BREITE, hoehe);
+
+  // Kopf: Name gross, darunter worauf es sich bezieht
+  const erreicht = s.erfolge.filter((e) => e.erreicht).length;
+  z.fillStyle = f.leise; bildSchrift(z, 30, 700);
+  z.fillText("POKER-STATISTIK", BILD_RAND, 86);
+  z.fillStyle = f.text; bildSchrift(z, 76, 800);
+  z.fillText(s.name, BILD_RAND, 172);
+  z.fillStyle = f.leise; bildSchrift(z, 32);
+  z.fillText(bildBezug(), BILD_RAND, 228);
+
+  // Drei Kennzahlen
+  let y = 290;
+  const kennzahlen = [
+    ["Ergebnis", euroVorzeichen(s.saldo_cent), s.saldo_cent >= 0 ? f.gruen : f.warnung],
+    ["Abende im Plus", `${s.gewinn_abende} / ${s.abende}`, f.text],
+    ["Bester Abend", euroVorzeichen(s.bester_cent), s.bester_cent >= 0 ? f.gruen : f.warnung],
+  ];
+  const kBreite = (innen - 2 * luecke) / 3;
+  kennzahlen.forEach(([titel, wert, farbe], i) => {
+    const x = BILD_RAND + i * (kBreite + luecke);
+    bildKasten(z, x, y, kBreite, 170, 32, f.flaeche);
+    z.fillStyle = f.leise; bildSchrift(z, 26);
+    z.fillText(titel, x + 28, y + 58);
+    z.fillStyle = farbe; bildSchrift(z, 46, 700);
+    z.fillText(wert, x + 28, y + 124);
+  });
+  y += 170 + 40;
+
+  // Abzeichen in zwei Spalten
+  z.fillStyle = f.text; bildSchrift(z, 44, 800);
+  z.fillText(`Erfolge · ${erreicht} von ${s.erfolge.length}`, BILD_RAND, y + 44);
+  y += 70;
+  s.erfolge.forEach((e, i) => {
+    const [titel, text] = ERFOLG_TEXT[e.id];
+    const x = BILD_RAND + (i % 2) * (spalte + luecke);
+    const ky = y + Math.floor(i / 2) * (kachelHoehe + luecke);
+    z.globalAlpha = e.erreicht ? 1 : 0.45;
+    bildKasten(z, x, ky, spalte, kachelHoehe, 32, f.flaeche);
+    bildMarke(z, f, x + 68, ky + kachelHoehe / 2, 42, e.erreicht);
+    z.fillStyle = f.text; bildSchrift(z, 32, 700);
+    z.fillText(titel, x + 130, ky + 54);
+    if (e.anzahl > 1) {
+      const titelBreite = z.measureText(titel).width;
+      z.fillStyle = f.leise; bildSchrift(z, 28, 600);
+      z.fillText(`${e.anzahl}×`, x + 130 + titelBreite + 12, ky + 54);
+    }
+    z.fillStyle = f.leise; bildSchrift(z, 24);
+    bildUmbruch(z, text, spalte - 130 - 24).slice(0, 2).forEach((zeile, n) =>
+      z.fillText(zeile, x + 130, ky + 90 + n * 30));
+    z.globalAlpha = 1;
+  });
+  return flaeche;
+}
+
 // Bild ans Teilen-Menue geben (iPhone: WhatsApp auswaehlen); sonst als Datei herunterladen
-async function statistikTeilen() {
-  if (!statistik || statistik.abende.length === 0) return meldung("Bitte mindestens einen Abend anhaken");
-  const flaeche = statistikBild();
+async function bildTeilen(flaeche, dateiname) {
   const blob = await new Promise((fertig) => flaeche.toBlob(fertig, "image/png"));
   if (!blob) return meldung("Bild konnte nicht erstellt werden");
-  const datei = new File([blob], "poker-statistik.png", { type: "image/png" });
+  const datei = new File([blob], dateiname, { type: "image/png" });
   if (navigator.canShare && navigator.canShare({ files: [datei] })) {
     try {
       await navigator.share({ files: [datei] });
@@ -197,4 +295,18 @@ async function statistikTeilen() {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   meldung("Bild gespeichert", true);
+}
+
+// Uebersicht der ganzen Runde teilen
+function statistikTeilen() {
+  if (!statistik || statistik.abende.length === 0) return meldung("Bitte mindestens einen Abend anhaken");
+  return bildTeilen(statistikBild(), "poker-statistik.png");
+}
+
+// Erfolge-Karte eines Spielers teilen
+function erfolgeTeilen(name) {
+  const s = statistik.spieler.find((e) => e.name === name);
+  if (!s) return;
+  const datei = "poker-erfolge-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".png";
+  return bildTeilen(erfolgeBild(s), datei);
 }
