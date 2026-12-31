@@ -13,6 +13,10 @@
 const OFFLINE = location.hostname.endsWith("github.io") ||
   new URLSearchParams(location.search).has("offline");
 
+// Zuschauer (Mitschauen per QR-Code, siehe mitschauen.js): ?raum=<Kennung des Gastgebers>.
+// Dann startet hier kein Python - alle Anfragen gehen an das Geraet des Gastgebers.
+const ZUSCHAUER = new URLSearchParams(location.search).get("raum");
+
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/";
 // In Pyodide enthaltene Pakete, die der Server braucht
 const PYODIDE_PAKETE = ["sqlite3", "ssl", "pydantic", "pydantic_core", "typing_extensions",
@@ -160,11 +164,13 @@ async function offlineFetch(pfad, optionen) {
 }
 
 // Wie fetch: am PC an den Server, auf dem iPhone an den Server im Browser
+// (Zuschauer: an das Geraet des Gastgebers, siehe mitschauen.js)
 function serverFetch(pfad, optionen = {}) {
+  if (ZUSCHAUER) return zuschauerFetch(pfad, optionen);
   return OFFLINE ? offlineFetch(pfad, optionen) : fetch(pfad, optionen);
 }
 
-if (OFFLINE) {
+if (OFFLINE && !ZUSCHAUER) {
   offlineBereit = offlineStarten().catch((fehler) => {
     startAnzeige("Start fehlgeschlagen: " + fehler.message +
       " – beim ersten Start braucht die App Internet.", true);

@@ -39,6 +39,7 @@
   </div>
 </header>
 <p id="hinweis" class="hinweis" hidden></p>
+<p id="zuschauer-hinweis" class="klein fuss">Du schaust beim Gastgeber mit – ändern kann nur er.</p>
 
 <!-- Clock-Banner: auf jedem Reiter sichtbar, solange ein Clock laeuft -->
 <div id="clock-banner" hidden>
@@ -349,6 +350,16 @@
     <p class="klein fuss">Nur das steuernde Gerät zeigt die Knöpfe für Timer und Clock.
       Für Ansagen oben rechts den Lautsprecher antippen (iPhone: Stummschalter aus).</p>
 
+    <h3 class="gruppen-titel">Mitschauen</h3>
+    <div class="liste">
+      <label class="reihe"><span>Andere schauen mit</span>
+        <input type="checkbox" id="mitschauen-an" class="schalter"></label>
+    </div>
+    <div id="mitschauen-inhalt"></div>
+    <p class="klein fuss">Zeigt einen QR-Code. Wer ihn scannt, sieht Timer, Kasse, Bilanz und Statistik
+      auf seinem Handy, kann aber nichts ändern. Beide Geräte brauchen Internet, und diese App
+      muss offen bleiben.</p>
+
     <h3 class="gruppen-titel">Sicherung</h3>
     <div class="liste">
       <div class="reihe"><span>Sicherung anlegen</span><button id="d-sichern" class="klein-knopf">Sichern</button></div>
@@ -372,6 +383,7 @@
 <!-- offline.js zuerst (iPhone-Version, serverFetch), dann app.js: die Dateien danach benutzen
      dessen Hilfsfunktionen ($, api, esc, ...) -->
 <script src="offline.js"></script>
+<script src="mitschauen.js"></script>
 <script src="app.js"></script>
 <script src="sitzplatz.js"></script>
 <script src="abrechnung.js"></script>

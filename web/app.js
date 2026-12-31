@@ -223,8 +223,9 @@ function istSteuergeraet() {
 }
 
 // iPhone-Version: es gibt nur dieses eine Geraet, also steuert es von Anfang an
-$("steuergeraet").checked = speicher("steuergeraet") === "1" ||
-  (OFFLINE && speicher("steuergeraet") === null);
+// Zuschauer (Mitschauen) steuern nie.
+$("steuergeraet").checked = !ZUSCHAUER && (speicher("steuergeraet") === "1" ||
+  (OFFLINE && speicher("steuergeraet") === null));
 document.body.classList.toggle("nur-anzeige", !istSteuergeraet());
 $("steuergeraet").addEventListener("change", () => {
   speicher("steuergeraet", istSteuergeraet() ? "1" : "0");
@@ -334,7 +335,9 @@ function spieleAnsage(ansage, jetzt) {
 }
 
 // Status regelmaessig holen; 4x pro Sekunde, damit "3, 2, 1" puenktlich kommt
-setInterval(holeStatus, 250);
+// (Zuschauer fragen ueber das Handy des Gastgebers und darum nur einmal pro Sekunde;
+// die Restzeit laeuft trotzdem fluessig, weil sie aus der Endzeit berechnet wird.)
+setInterval(holeStatus, ZUSCHAUER ? 1000 : 250);
 
 // ---------------- Timer-Anzeige ----------------
 
@@ -1079,7 +1082,7 @@ $("d-bereich").addEventListener("click", async (e) => {
 // Dateien geaendert haben (oder der Server neu gestartet ist), und laedt sich neu.
 
 async function entwicklungBeobachten() {
-  if (OFFLINE) return;                // iPhone-Version: kein Entwicklungsserver
+  if (OFFLINE || ZUSCHAUER) return;   // iPhone-Version/Zuschauer: kein Entwicklungsserver
   let erster;
   try {
     const antwort = await fetch("/api/entwicklung/stand");
@@ -1104,6 +1107,7 @@ entwicklungBeobachten();
 // Wird am Ende von index.html aufgerufen, wenn alle Dateien geladen sind.
 
 function starteApp() {
+  mitschauenEinrichten();                              // mitschauen.js
   ladeVorlagenListe();
   holeStatus();
   zeigeTab(speicher("tab") || "timer");

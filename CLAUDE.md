@@ -76,6 +76,23 @@ und schlaegt sie einen Zufalls-Bot? Messung in bb/100 ueber viele Haende.
   PayPal.me-Name in `spieler.paypal`. Endpunkte `POST /api/ausgleich`, `/api/ausgleich/bezahlt`,
   `/api/paypal`. Der Text zum Teilen (WhatsApp) entsteht in `web/abrechnung.js` (`teilenText`).
 
+## Mitschauen (Live-Sync per QR-Code)
+- `web/mitschauen.js` (nach `offline.js`, vor `app.js`): Gastgeber schaltet in den Einstellungen
+  "Andere schauen mit" ein -> QR-Code mit `?raum=<Kennung>`. Zuschauer (`ZUSCHAUER` in `offline.js`)
+  starten kein Python; `serverFetch` -> `zuschauerFetch` schickt jede Anfrage ueber WebRTC
+  (PeerJS) an das Geraet des Gastgebers, dort beantwortet `gastgeberAntwort` sie per `serverFetch`.
+- Zuschauer duerfen nur lesen: `darfZuschauer` erlaubt GET (ausser `/api/wartung...`) und die
+  reinen Rechen-POSTs in `ZUSCHAUER_POST`. Geprueft wird beim Zuschauer UND beim Gastgeber.
+  Neuer Endpunkt, der nur rechnet und POST ist: dort eintragen.
+- `body.zuschauer` blendet Bedien-Elemente aus (Liste am Ende von `style.css`); Zuschauer fragen
+  den Status nur 1x pro Sekunde ab.
+- Bibliotheken liegen unveraendert in `web/vendor/` (PeerJS, qrcode-generator, beide MIT) und werden
+  erst bei Bedarf geladen. Verbindungsaufbau ueber den oeffentlichen PeerJS-Dienst (braucht Internet).
+- Lokal testen: eigenen Vermittler starten (npm-Paket `peer`, Port 9000) und die Seite mit
+  `?signal=localhost:9000` oeffnen; der Mitschau-Link uebernimmt den Parameter.
+- Vor `peer.destroy()` immer erst den eigenen Verweis loeschen: destroy() meldet zuerst
+  "disconnected", ein `reconnect()` dort haelt die Kennung sonst besetzt.
+
 ## Turnier-Timer, Clock, Kasse (Web-App)
 - Kern: `poker/turnier.py` (Blindstruktur, Timer, Vorlagen), `poker/clock.py`
   (Clock Call), `poker/kasse.py` (Turnier-/Cash-Buy-ins, Bilanz).

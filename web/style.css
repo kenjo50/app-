@@ -444,3 +444,22 @@ svg.diagramm { display: block; width: 100%; height: auto; margin-top: 10px; stro
 
 /* Sechs Reiter: etwas schmalere Beschriftung */
 .tableiste button { font-size: 10px; letter-spacing: -0.1px; }
+
+/* ---------------- Mitschauen ---------------- */
+
+.qr-karte { text-align: center; margin-top: 12px; }
+.qr-karte img { width: min(100%, 260px); height: auto; border-radius: 12px; image-rendering: pixelated; }
+#zuschauer-hinweis { display: none; margin: 0 4px 12px; }
+body.zuschauer #zuschauer-hinweis { display: block; }
+/* Zuschauer: alles ausblenden, was etwas aendern wuerde (der Gastgeber lehnt es ohnehin ab) */
+body.zuschauer #einstellungen-auf, body.zuschauer #aktivieren,
+body.zuschauer #turnier-neu > .gruppen-titel:first-child, body.zuschauer #turnier-neu > .liste:not(#turnier-offene),
+body.zuschauer #tn-anlegen, body.zuschauer #cash-neu > .gruppen-titel:first-child,
+body.zuschauer #cash-neu > .liste:not(#cash-offene), body.zuschauer #cn-anlegen,
+body.zuschauer #tu-anmeldung, body.zuschauer #ca-anmeldung, body.zuschauer #tu-auszahlung-form,
+body.zuschauer #tu-abschliessen, body.zuschauer #ca-abschliessen,
+body.zuschauer #tu-spieler .knoepfe, body.zuschauer #ca-spieler button, body.zuschauer .cashout,
+body.zuschauer [data-auslosen],
+body.zuschauer #ansicht-blinds .knoepfe, body.zuschauer #s-speichern { display: none !important; }
+/* Bezahlt-Status und PayPal-Namen sehen Zuschauer, koennen sie aber nicht aendern */
+body.zuschauer [data-zahlung], body.zuschauer [data-paypal] { pointer-events: none; }
