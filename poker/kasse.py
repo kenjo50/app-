@@ -477,6 +477,8 @@ def cash_uebersicht(verbindung, abend_id):
 
     Kontrollrechnung: Summe aller Cash-outs minus Summe aller Buy-ins muss 0 sein.
     "stimmt" ist nur True, wenn alle einen Cash-out haben und die Differenz 0 ist.
+    "offen_cent" = Buy-ins minus bisherige Cash-outs: so viel muessen die Spieler ohne
+    Cash-out zusammen noch haben (ist nur einer offen, ist das genau sein Betrag).
     """
     abend = _lade_abend(verbindung, abend_id, "cash")
     spieler = []
@@ -526,6 +528,7 @@ def cash_uebersicht(verbindung, abend_id):
         "summe_cashouts_cent": summe_cashouts,
         "differenz_cent": differenz,
         "offen": offen,
+        "offen_cent": summe_buyins - summe_cashouts,
         "stimmt": len(offen) == 0 and differenz == 0,
         "ausgleich": ausgleich,
     }

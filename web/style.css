@@ -52,12 +52,14 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-body {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: env(safe-area-inset-top) 16px
-    calc(var(--tab-hoehe) + env(safe-area-inset-bottom) + 28px);
-}
+/* Aufbau wie eine App: die Seite selbst scrollt nicht. Oben der Rollbereich, darunter
+   die Leiste als normales Element. (Eine Leiste mit "position: fixed" bleibt auf dem
+   iPhone beim Scrollen oft haengen - so kann das nicht mehr passieren.) */
+html, body { height: 100%; overflow: hidden; }
+body { display: flex; flex-direction: column; height: 100dvh; }
+#rollbereich { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain; padding: env(safe-area-inset-top) 16px 28px; }
+#rollbereich > * { max-width: 608px; margin-left: auto; margin-right: auto; }
 
 /* ---------------- Kopf ---------------- */
 
@@ -285,9 +287,8 @@ th { font-size: 12px; font-weight: 600; color: var(--leise); text-transform: upp
 
 /* ---------------- Leiste unten ---------------- */
 
-.tableiste { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: flex; justify-content: center;
-  padding: 0 4px env(safe-area-inset-bottom); background: var(--leiste);
-  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+.tableiste { flex: none; position: relative; z-index: 20; display: flex; justify-content: center;
+  padding: 0 4px env(safe-area-inset-bottom); background: var(--flaeche);
   border-top: 0.5px solid var(--rand); }
 .tableiste button { flex: 1; max-width: 130px; height: var(--tab-hoehe); min-height: 0; padding: 6px 0 2px;
   background: none; border-radius: 0; color: var(--leise); font-size: 10px; font-weight: 500;
@@ -306,7 +307,6 @@ th { font-size: 12px; font-weight: 600; color: var(--leise); text-transform: upp
 .blatt-inhalt { overflow-y: auto; -webkit-overflow-scrolling: touch;
   padding: 0 16px calc(env(safe-area-inset-bottom) + 28px); }
 .blatt-inhalt .gruppen-titel:first-child { margin-top: 10px; }
-body.blatt-offen { overflow: hidden; }
 
 /* ---------------- Analyse: Odds-Tisch ---------------- */
 
@@ -377,3 +377,89 @@ body.entwicklung::after { content: "ENTWICKLUNG"; position: fixed; left: 8px; to
 @media (min-width: 700px) {
   .riesig { font-size: 170px; }
 }
+
+/* ---------------- Links, die wie Knoepfe aussehen (PayPal, WhatsApp) ---------------- */
+
+a.knopf { display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+  font-weight: 600; color: var(--akzent); background: var(--flaeche-2); border-radius: 999px;
+  padding: 10px 18px; min-height: 40px; }
+a.knopf:active { opacity: 0.6; }
+a.knopf.klein-knopf { min-height: 32px; padding: 5px 14px; font-size: 15px; }
+.zwei-knoepfe > * { flex: 1; }
+
+/* ---------------- Bezahlt-Status ---------------- */
+
+.reihe.mit-status { flex-wrap: wrap; row-gap: 8px; padding-top: 12px; padding-bottom: 12px; }
+.reihe.mit-status .knoepfe { flex: 1 0 100%; }
+.reihe.mit-status.erledigt .haupttext, .reihe.mit-status.erledigt .wert { color: var(--leise); }
+button.bezahlt { background: var(--gruen); color: #fff; }
+
+/* ---------------- Sitzplaetze: rechteckiger Tisch mit 6 Plaetzen ---------------- */
+
+.sitz-tisch { display: grid; gap: 8px; margin: 4px 0 10px;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  grid-template-areas: ". p1 p2 ." "p6 platte platte p3" ". p5 p4 ."; }
+.sitz-platte { grid-area: platte; min-height: 74px; border-radius: 14px; background: var(--filz);
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.25); }
+.sitz { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 58px; min-width: 0; padding: 6px 4px; border-radius: 12px; background: var(--flaeche-2); text-align: center; }
+.sitz .name { font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sitz .klein { font-size: 11px; }
+.sitz.frei { background: none; border: 1px dashed var(--rand); }
+.sitz.frei .name { color: var(--leise); font-weight: 400; }
+.sitz .geber { position: absolute; top: -7px; right: -5px; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 12px; font-weight: 800; background: #fff; color: #111;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+.sitz.p1 { grid-area: p1; } .sitz.p2 { grid-area: p2; } .sitz.p3 { grid-area: p3; }
+.sitz.p4 { grid-area: p4; } .sitz.p5 { grid-area: p5; } .sitz.p6 { grid-area: p6; }
+
+/* ---------------- Statistik ---------------- */
+
+svg.diagramm { display: block; width: 100%; height: auto; margin-top: 10px; stroke-width: 2; }
+.diagramm text { fill: var(--leise); stroke: none; font-size: 10px; font-variant-numeric: tabular-nums; }
+.diagramm line { stroke: var(--rand); stroke-width: 1; }
+.diagramm line.gitter { stroke-dasharray: 2 4; }
+.diagramm circle { stroke: var(--flaeche); stroke-width: 1; }
+.legende { padding-top: 12px; flex-wrap: wrap; overflow: visible; }
+.legende button { background: var(--flaeche-2); display: inline-flex; align-items: center; gap: 6px; }
+.legende button.aus { opacity: 0.4; }
+.legende .punkt { width: 10px; height: 10px; border-radius: 50%; }
+.st-spieler .reihe.pfeil::after { transition: rotate 0.15s; }
+.st-spieler .reihe.pfeil.offen::after { rotate: 90deg; }
+.st-detail { padding: 4px 12px 16px; background: var(--hintergrund); border-top: 0.5px solid var(--rand); }
+.st-detail .kacheln { margin-top: 12px; }
+.st-detail .gruppen-titel { font-size: 17px; margin: 14px 4px 8px; }
+.erfolge { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.erfolg { display: flex; gap: 8px; align-items: center; padding: 10px; border-radius: 14px;
+  background: var(--flaeche); opacity: 0.45; min-width: 0; }
+.erfolg.erreicht { opacity: 1; }
+.erfolg .marke { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--flaeche-2); color: var(--leise); }
+.erfolg.erreicht .marke { background: var(--gelb); color: #fff; }
+.erfolg .marke svg { width: 20px; height: 20px; }
+.erfolg.erreicht .marke svg { fill: currentColor; }
+.erfolg .name { font-weight: 600; font-size: 15px; }
+.erfolg .klein { font-size: 11px; line-height: 1.25; }
+.erfolg .mal { color: var(--leise); font-weight: 500; }
+
+/* Sechs Reiter: etwas schmalere Beschriftung */
+.tableiste button { font-size: 10px; letter-spacing: -0.1px; }
+
+/* ---------------- Mitschauen ---------------- */
+
+.qr-karte { text-align: center; margin-top: 12px; }
+.qr-karte img { width: min(100%, 260px); height: auto; border-radius: 12px; image-rendering: pixelated; }
+#zuschauer-hinweis { display: none; margin: 0 4px 12px; }
+body.zuschauer #zuschauer-hinweis { display: block; }
+/* Zuschauer: alles ausblenden, was etwas aendern wuerde (der Gastgeber lehnt es ohnehin ab) */
+body.zuschauer #einstellungen-auf, body.zuschauer #aktivieren,
+body.zuschauer #turnier-neu > .gruppen-titel:first-child, body.zuschauer #turnier-neu > .liste:not(#turnier-offene),
+body.zuschauer #tn-anlegen, body.zuschauer #cash-neu > .gruppen-titel:first-child,
+body.zuschauer #cash-neu > .liste:not(#cash-offene), body.zuschauer #cn-anlegen,
+body.zuschauer #tu-anmeldung, body.zuschauer #ca-anmeldung, body.zuschauer #tu-auszahlung-form,
+body.zuschauer #tu-abschliessen, body.zuschauer #ca-abschliessen,
+body.zuschauer #tu-spieler .knoepfe, body.zuschauer #ca-spieler button, body.zuschauer .cashout,
+body.zuschauer [data-auslosen],
+body.zuschauer #ansicht-blinds .knoepfe, body.zuschauer #s-speichern { display: none !important; }
+/* Bezahlt-Status und PayPal-Namen sehen Zuschauer, koennen sie aber nicht aendern */
+body.zuschauer [data-zahlung], body.zuschauer [data-paypal] { pointer-events: none; }

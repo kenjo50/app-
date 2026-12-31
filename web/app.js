@@ -223,8 +223,9 @@ function istSteuergeraet() {
 }
 
 // iPhone-Version: es gibt nur dieses eine Geraet, also steuert es von Anfang an
-$("steuergeraet").checked = speicher("steuergeraet") === "1" ||
-  (OFFLINE && speicher("steuergeraet") === null);
+// Zuschauer (Mitschauen) steuern nie.
+$("steuergeraet").checked = !ZUSCHAUER && (speicher("steuergeraet") === "1" ||
+  (OFFLINE && speicher("steuergeraet") === null));
 document.body.classList.toggle("nur-anzeige", !istSteuergeraet());
 $("steuergeraet").addEventListener("change", () => {
   speicher("steuergeraet", istSteuergeraet() ? "1" : "0");
@@ -233,8 +234,9 @@ $("steuergeraet").addEventListener("change", () => {
 
 // ---------------- Reiter (Leiste unten) ----------------
 
-const TABS = ["timer", "turnier", "cash", "bilanz", "analyse"];
-const TITEL = { timer: "Timer", turnier: "Turnier", cash: "Cash Game", bilanz: "Bilanz", analyse: "Analyse" };
+const TABS = ["timer", "turnier", "cash", "bilanz", "statistik", "analyse"];
+const TITEL = { timer: "Timer", turnier: "Turnier", cash: "Cash Game", bilanz: "Bilanz",
+  statistik: "Statistik", analyse: "Analyse" };
 
 function zeigeTab(name) {
   if (!TABS.includes(name)) name = "timer";
@@ -247,12 +249,12 @@ function zeigeTab(name) {
   $("titel").textContent = TITEL[name];
   $("tr-leiste").hidden = true;      // Kartenauswahl gehoert nur zum Reiter "Analyse"
   speicher("tab", name);
-  window.scrollTo(0, 0);
+  $("rollbereich").scrollTo(0, 0);
   if (name === "turnier") ladeTurnier();
   if (name === "cash") ladeCash();
   if (name === "bilanz") ladeBilanz();
-  // zeichneTischrechner kommt aus tischrechner.js, das erst nach app.js geladen wird
-  if (name === "analyse" && typeof zeichneTischrechner === "function") zeichneTischrechner();
+  if (name === "statistik") ladeStatistik();           // statistik.js
+  if (name === "analyse") zeichneTischrechner();       // tischrechner.js
 }
 
 document.querySelectorAll(".tableiste button").forEach((b) => {
@@ -333,7 +335,9 @@ function spieleAnsage(ansage, jetzt) {
 }
 
 // Status regelmaessig holen; 4x pro Sekunde, damit "3, 2, 1" puenktlich kommt
-setInterval(holeStatus, 250);
+// (Zuschauer fragen ueber das Handy des Gastgebers und darum nur einmal pro Sekunde;
+// die Restzeit laeuft trotzdem fluessig, weil sie aus der Endzeit berechnet wird.)
+setInterval(holeStatus, ZUSCHAUER ? 1000 : 250);
 
 // ---------------- Timer-Anzeige ----------------
 
@@ -606,7 +610,9 @@ async function ladeTurnier() {
     return;
   }
   try {
-    zeichneTurnier(await api("/api/turnier/" + id));
+    const u = await api("/api/turnier/" + id);
+    zeichneTurnier(u);
+    ladeSitzplaetze("tu", id, u.beendet);              // sitzplatz.js
   } catch (e) {
     speicher("turnier_id", null);
     ladeTurnier();
@@ -710,7 +716,7 @@ $("tu-abschliessen").addEventListener("click", async () => {
   if (!bestaetigt($("tu-abschliessen"), "Wirklich abschließen?")) return;
   zeichneTurnier(await api(`/api/turnier/${turnierId()}/abschliessen`, "POST"));
   meldung("Turnier abgeschlossen", true);
-  window.scrollTo(0, 0);
+  $("rollbereich").scrollTo(0, 0);
 });
 
 $("tu-wechseln").addEventListener("click", () => {
@@ -737,7 +743,9 @@ async function ladeCash() {
     return;
   }
   try {
-    zeichneCash(await api("/api/cash/" + id));
+    const u = await api("/api/cash/" + id);
+    zeichneCash(u);
+    ladeSitzplaetze("ca", id, u.beendet);              // sitzplatz.js
   } catch (e) {
     speicher("cash_id", null);
     ladeCash();
@@ -750,7 +758,9 @@ function zeichneCash(u) {
   for (const id of ["ca-anmeldung", "ca-abschliessen"]) $(id).hidden = u.beendet;
   $("ca-summe-ein").textContent = euro(u.summe_buyins_cent);
   $("ca-summe-aus").textContent = euro(u.summe_cashouts_cent);
-  $("ca-anzahl").textContent = u.spieler.length;
+  $("ca-anzahl").textContent = `${u.offen.length} von ${u.spieler.length}`;
+  // Ist nur noch einer ohne Cash-out, steht fest, wie viel er haben muss
+  const letzter = !u.beendet && u.offen.length === 1 ? u.offen[0] : null;
 
   $("ca-spieler").innerHTML = u.spieler.map((s, i) => {
     const n = esc(s.name);
@@ -761,7 +771,8 @@ function zeichneCash(u) {
     const cashout = u.beendet
       ? `<div class="summe"><span class="klein">Cash-out</span><span class="wert">${euro(s.cashout_cent)}</span></div>`
       : `<div class="cashout">
-        <input id="co-${i}" placeholder="Cash-out €" inputmode="decimal"
+        <input id="co-${i}" inputmode="decimal"
+          placeholder="${s.name === letzter && u.offen_cent >= 0 ? "Soll: " + euro(u.offen_cent) : "Cash-out €"}"
           value="${s.cashout_cent === null ? "" : (s.cashout_cent / 100).toFixed(2).replace(".", ",")}">
         <button class="klein-knopf" data-chips="${i}">Chips</button>
         <button class="klein-knopf haupt" data-cashout="${n}" data-feld="co-${i}">Sichern</button>
@@ -785,8 +796,14 @@ function zeichneCash(u) {
   let text;
   if (u.spieler.length === 0) {
     text = "";
-  } else if (u.offen.length > 0) {
-    text = `Cash-out fehlt noch: ${u.offen.map(esc).join(", ")}`;
+  } else if (u.offen.length > 0 && u.offen_cent < 0) {
+    text = `Es wurde schon ${euro(-u.offen_cent)} mehr ausgezahlt als eingezahlt – bitte die Cash-outs prüfen. ` +
+      `Offen: ${u.offen.join(", ")}`;
+  } else if (u.offen.length === 1) {
+    text = `Nur noch ${letzter} offen – muss ${euro(u.offen_cent)} haben.`;
+  } else if (u.offen.length > 1) {
+    text = `Noch ${u.offen.length} Cash-outs offen: ${u.offen.join(", ")}. ` +
+      `Zusammen müssen sie ${euro(u.offen_cent)} haben.`;
   } else if (u.differenz_cent !== 0) {
     text = `Differenz ${euroVorzeichen(u.differenz_cent)} – ` +
       (u.differenz_cent > 0 ? "es wurde mehr ausgezahlt als eingezahlt." : "es fehlt Geld bei den Cash-outs.");
@@ -795,7 +812,7 @@ function zeichneCash(u) {
   }
   k.textContent = text;
   k.hidden = text === "";
-  k.className = "kontrolle " + (u.stimmt ? "ok" : u.offen.length ? "" : "fehler");
+  k.className = "kontrolle " + (u.stimmt ? "ok" : u.offen.length && u.offen_cent >= 0 ? "" : "fehler");
   // Wer zahlt wem? (erst wenn alle einen Cash-out haben)
   $("ca-ausgleich").innerHTML = u.ausgleich ? ausgleichHtml(u.ausgleich) : "";
 
@@ -953,16 +970,8 @@ async function rechneGemeinsam() {
     $("g-ergebnis").innerHTML = '<p class="klein fuss">Bitte mindestens einen Abend anhaken.</p>';
     return;
   }
-  const g = await api("/api/ausgleich", "POST", { abende: [...gemeinsamGewaehlt] });
-  const titel = Object.fromEntries(g.abende.map((a) => [a.id, a.art === "turnier" ? "Turnier" : "Cash"]));
-  const zeilen = g.spieler.map((s) => {
-    const teile = Object.entries(s.pro_abend).map(([id, cent]) =>
-      `${esc(titel[id])} ${euroVorzeichen(cent)}`).join(" · ");
-    return `<div class="reihe"><div class="haupttext"><div class="name">${esc(s.name)}</div>
-      <div class="klein">${teile}</div></div>${ergebnisSpan(s.gesamt_cent)}</div>`;
-  }).join("");
-  $("g-ergebnis").innerHTML = ausgleichHtml(g.ausgleich) +
-    `<h3 class="gruppen-titel">Ergebnis pro Spieler</h3><div class="liste">${zeilen}</div>`;
+  // Darstellung mit Bezahlt-Status, PayPal und Teilen: abrechnung.js
+  zeichneAbrechnung(await api("/api/ausgleich", "POST", { abende: [...gemeinsamGewaehlt] }));
 }
 
 $("g-abende").addEventListener("change", (e) => {
@@ -1073,7 +1082,7 @@ $("d-bereich").addEventListener("click", async (e) => {
 // Dateien geaendert haben (oder der Server neu gestartet ist), und laedt sich neu.
 
 async function entwicklungBeobachten() {
-  if (OFFLINE) return;                // iPhone-Version: kein Entwicklungsserver
+  if (OFFLINE || ZUSCHAUER) return;   // iPhone-Version/Zuschauer: kein Entwicklungsserver
   let erster;
   try {
     const antwort = await fetch("/api/entwicklung/stand");
@@ -1095,8 +1104,12 @@ async function entwicklungBeobachten() {
 entwicklungBeobachten();
 
 // ---------------- Start ----------------
+// Wird am Ende von index.html aufgerufen, wenn alle Dateien geladen sind.
 
-ladeVorlagenListe();
-holeStatus();
-zeigeTab(speicher("tab") || "timer");
-zeigeTimerAnsicht(speicher("timer-ansicht") || "timer");
+function starteApp() {
+  mitschauenEinrichten();                              // mitschauen.js
+  ladeVorlagenListe();
+  holeStatus();
+  zeigeTab(speicher("tab") || "timer");
+  zeigeTimerAnsicht(speicher("timer-ansicht") || "timer");
+}

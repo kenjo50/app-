@@ -435,7 +435,8 @@ def test_gemeinsam_abrechnen(client):
     assert client.post("/api/ausgleich", json={"abende": [c]}).status_code == 400   # noch offen
     client.post(f"/api/cash/{c}/abschliessen")
     g = client.post("/api/ausgleich", json={"abende": [c]}).json()
-    assert g["ausgleich"]["zahlungen"] == [{"von": "Ben", "an": "Anna", "betrag_cent": 500}]
+    assert g["ausgleich"]["zahlungen"] == [{"von": "Ben", "an": "Anna", "betrag_cent": 500,
+                                            "bezahlt": False, "paypal": None, "paypal_link": None}]
 
 
 def test_odds_verlauf_ueber_server(client):

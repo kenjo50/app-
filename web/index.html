@@ -23,6 +23,8 @@
 <!-- Ansage als Text (wie eine Mitteilung oben am Bildschirm) -->
 <div id="ansage" hidden></div>
 
+<!-- Rollbereich: nur dieser Teil scrollt, die Leiste unten steht fest darunter -->
+<div id="rollbereich">
 <!-- Kopf: grosser Titel wie in iOS, rechts Ton und Einstellungen -->
 <header class="kopf">
   <h1 id="titel">Timer</h1>
@@ -37,6 +39,7 @@
   </div>
 </header>
 <p id="hinweis" class="hinweis" hidden></p>
+<p id="zuschauer-hinweis" class="klein fuss">Du schaust beim Gastgeber mit – ändern kann nur er.</p>
 
 <!-- Clock-Banner: auf jedem Reiter sichtbar, solange ein Clock laeuft -->
 <div id="clock-banner" hidden>
@@ -195,6 +198,11 @@
       <h3 class="gruppen-titel">Spieler</h3>
       <div id="tu-spieler" class="liste"></div>
 
+      <div id="tu-sitz-bereich">
+        <h3 class="gruppen-titel">Sitzplätze</h3>
+        <div id="tu-sitzplaetze"></div>
+      </div>
+
       <h3 class="gruppen-titel">Auszahlung</h3>
       <div id="tu-auszahlung" class="liste"></div>
       <div class="liste" id="tu-auszahlung-form">
@@ -224,7 +232,7 @@
       <div class="kacheln">
         <div><span class="klein">Buy-ins</span><strong id="ca-summe-ein">0 €</strong></div>
         <div><span class="klein">Cash-outs</span><strong id="ca-summe-aus">0 €</strong></div>
-        <div><span class="klein">Spieler</span><strong id="ca-anzahl">0</strong></div>
+        <div><span class="klein">Noch offen</span><strong id="ca-anzahl">0</strong></div>
       </div>
 
       <div id="ca-anmeldung">
@@ -243,6 +251,10 @@
       <h3 class="gruppen-titel">Spieler</h3>
       <div id="ca-spieler"></div>
       <div id="ca-kontrolle" class="kontrolle"></div>
+      <div id="ca-sitz-bereich">
+        <h3 class="gruppen-titel">Sitzplätze</h3>
+        <div id="ca-sitzplaetze"></div>
+      </div>
       <div id="ca-ausgleich"></div>
       <button id="ca-abschliessen" class="haupt gross">Cash Game abschließen</button>
     </div>
@@ -276,6 +288,11 @@
     </div>
   </section>
 
+  <!-- ============ Statistik: Verlauf pro Abend und Erfolge ============ -->
+  <section id="tab-statistik" hidden>
+    <div id="st-inhalt"></div>
+  </section>
+
   <!-- ============ Analyse: Odds-Tisch ============ -->
   <section id="tab-analyse" hidden>
     <p class="klein fuss oben">Platz antippen = Spieler ist dabei, dann seine Karten wählen (ohne Karten
@@ -286,6 +303,7 @@
     <div id="tr-ergebnis"></div>
   </section>
 </main>
+</div>
 
 <!-- Kartenauswahl fuer den Odds-Tisch (schiebt sich von unten herein) -->
 <div id="tr-leiste" class="tr-leiste" hidden></div>
@@ -304,6 +322,9 @@
   <button data-tab="bilanz">
     <svg viewBox="0 0 24 24"><path d="M4 8.500h14m-3.5-3.500l3.5 3.5-3.5 3.500M20 15.500H6m3.5-3.500L6 15.5 9.5 19"/></svg>
     <span>Bilanz</span></button>
+  <button data-tab="statistik">
+    <svg viewBox="0 0 24 24"><path d="M4 5v14h16M7.5 15l3.5-4 3 2.5 4.5-6"/></svg>
+    <span>Statistik</span></button>
   <button data-tab="analyse">
     <svg viewBox="0 0 24 24"><rect x="4" y="5" width="9.5" height="13.5" rx="2" transform="rotate(-8 8.75 11.75)"/><path d="M14.5 6.200l3.3.900a2 2 0 0 1 1.4 2.450l-2.3 8.600a2 2 0 0 1-2.450 1.400l-.9-.24"/></svg>
     <span>Analyse</span></button>
@@ -329,6 +350,16 @@
     <p class="klein fuss">Nur das steuernde Gerät zeigt die Knöpfe für Timer und Clock.
       Für Ansagen oben rechts den Lautsprecher antippen (iPhone: Stummschalter aus).</p>
 
+    <h3 class="gruppen-titel">Mitschauen</h3>
+    <div class="liste">
+      <label class="reihe"><span>Andere schauen mit</span>
+        <input type="checkbox" id="mitschauen-an" class="schalter"></label>
+    </div>
+    <div id="mitschauen-inhalt"></div>
+    <p class="klein fuss">Zeigt einen QR-Code. Wer ihn scannt, sieht Timer, Kasse, Bilanz und Statistik
+      auf seinem Handy, kann aber nichts ändern. Beide Geräte brauchen Internet, und diese App
+      muss offen bleiben.</p>
+
     <h3 class="gruppen-titel">Sicherung</h3>
     <div class="liste">
       <div class="reihe"><span>Sicherung anlegen</span><button id="d-sichern" class="klein-knopf">Sichern</button></div>
@@ -349,10 +380,16 @@
   </div>
 </div>
 
-<!-- offline.js zuerst (iPhone-Version, serverFetch), dann app.js: tischrechner.js benutzt
+<!-- offline.js zuerst (iPhone-Version, serverFetch), dann app.js: die Dateien danach benutzen
      dessen Hilfsfunktionen ($, api, esc, ...) -->
 <script src="offline.js"></script>
+<script src="mitschauen.js"></script>
 <script src="app.js"></script>
+<script src="sitzplatz.js"></script>
+<script src="abrechnung.js"></script>
+<script src="statistik.js"></script>
 <script src="tischrechner.js"></script>
+<!-- Erst wenn alle Dateien geladen sind, den zuletzt offenen Reiter zeigen -->
+<script>starteApp();</script>
 </body>
 </html>

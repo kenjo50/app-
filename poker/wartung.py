@@ -165,6 +165,7 @@ def abend_loeschen(verbindung, abend_id):
         raise ValueError(f"Abend {abend_id} gibt es nicht")
     verbindung.execute("DELETE FROM buchungen WHERE abend_id = ?", (abend_id,))
     verbindung.execute("DELETE FROM abend_spieler WHERE abend_id = ?", (abend_id,))
+    verbindung.execute("DELETE FROM sitzplaetze WHERE abend_id = ?", (abend_id,))
     verbindung.execute("DELETE FROM abende WHERE id = ?", (abend_id,))
     verbindung.commit()
 

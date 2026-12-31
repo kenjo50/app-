@@ -13,6 +13,10 @@
 const OFFLINE = location.hostname.endsWith("github.io") ||
   new URLSearchParams(location.search).has("offline");
 
+// Zuschauer (Mitschauen per QR-Code, siehe mitschauen.js): ?raum=<Kennung des Gastgebers>.
+// Dann startet hier kein Python - alle Anfragen gehen an das Geraet des Gastgebers.
+const ZUSCHAUER = new URLSearchParams(location.search).get("raum");
+
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/";
 // In Pyodide enthaltene Pakete, die der Server braucht
 const PYODIDE_PAKETE = ["sqlite3", "ssl", "pydantic", "pydantic_core", "typing_extensions",
@@ -28,10 +32,10 @@ const PYPI_PAKETE = [
 // (tests/test_offline.py prueft, dass die Liste vollstaendig ist.)
 const PYTHON_DATEIEN = [
   "server.py", "offline_bruecke.py",
-  "poker/__init__.py", "poker/analyse.py", "poker/berater.py", "poker/bereiche.py",
+  "poker/__init__.py", "poker/abrechnung.py", "poker/analyse.py", "poker/berater.py", "poker/bereiche.py",
   "poker/bewertung.py", "poker/bots.py", "poker/clock.py", "poker/deck.py", "poker/equity.py",
   "poker/handanalyse.py", "poker/kasse.py", "poker/ki.py", "poker/lerntisch.py", "poker/live.py",
-  "poker/messung.py", "poker/profile.py", "poker/simulation.py", "poker/tisch.py",
+  "poker/messung.py", "poker/profile.py", "poker/simulation.py", "poker/sitzplatz.py", "poker/statistik.py", "poker/tisch.py",
   "poker/turnier.py", "poker/typen.py", "poker/wartung.py",
 ];
 
@@ -160,11 +164,13 @@ async function offlineFetch(pfad, optionen) {
 }
 
 // Wie fetch: am PC an den Server, auf dem iPhone an den Server im Browser
+// (Zuschauer: an das Geraet des Gastgebers, siehe mitschauen.js)
 function serverFetch(pfad, optionen = {}) {
+  if (ZUSCHAUER) return zuschauerFetch(pfad, optionen);
   return OFFLINE ? offlineFetch(pfad, optionen) : fetch(pfad, optionen);
 }
 
-if (OFFLINE) {
+if (OFFLINE && !ZUSCHAUER) {
   offlineBereit = offlineStarten().catch((fehler) => {
     startAnzeige("Start fehlgeschlagen: " + fehler.message +
       " – beim ersten Start braucht die App Internet.", true);
